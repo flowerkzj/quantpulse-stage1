@@ -1,0 +1,159 @@
+\documentclass[10pt]{article}
+
+\usepackage[a4paper, left=1.55cm, right=1.55cm, top=0.95cm, bottom=0.90cm]{geometry}
+
+\usepackage{ctex} % 支持中文的LaTeX宏包（需使用 XeLaTeX 编译）
+\usepackage{amsmath,amsfonts,graphicx,amssymb,bm,amsthm,mathrsfs,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz,xcolor}
+\usetikzlibrary{arrows.meta, positioning}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\punctstyle{kaiming}
+\renewcommand{\emph}[1]{{\kaishu #1}}
+
+% 配色方案（学术深蓝 + 金融青绿点缀）
+\definecolor{Primary}{HTML}{0F2A47}
+\definecolor{Accent}{HTML}{0E7490}
+\definecolor{SoftBg}{HTML}{F1F5F9}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+\definecolor{MutedText}{HTML}{475569}
+
+% 紧凑学术章节样式，严控于 1 页 A4
+\titleformat{\section}{\normalsize\bfseries\color{Primary}}{\thesection}{0.5em}{}[\vspace{-3pt}\color{BorderGray}\titlerule]
+\titlespacing*{\section}{0pt}{4.5pt}{2.8pt}
+\titleformat{\subsection}{\small\bfseries\color{Accent}}{\thesubsection}{0.45em}{}
+\titlespacing*{\subsection}{0pt}{2.8pt}{1.2pt}
+
+\setlength{\parindent}{2em}
+\setlength{\parskip}{1.2pt}
+\linespread{1.02}
+\pagestyle{empty}
+
+% 课程实验报告表头信息（保留北京邮电大学官方模板字段）
+\newcommand{\experiName}{面向金融标的的时序建模方法（阶段一）}
+\newcommand{\supervisor}{李润楠}
+\newcommand{\name}{邹俊华}
+\newcommand{\studentNum}{2024213016}
+\newcommand{\dateYear}{2026}
+\newcommand{\dateMonth}{12}
+\newcommand{\dateDay}{13}
+
+\begin{document}
+
+% ==================== 官方模板表头 ====================
+\begin{center}
+    {\LARGE \bfseries 《\,自\,然\,语\,言\,处\,理\,》\,实\,践\,报\,告}
+\end{center}
+\vspace{-5pt}
+\begin{center}
+    \small
+    \emph{实践名称}\underline{\makebox[21.5em][c]{\experiName}}
+    \emph{指导教师}\underline{\makebox[6.5em][c]{\supervisor}}\\[3.5pt]
+    \emph{姓名}\underline{\makebox[4.5em][c]{\name}}
+    \emph{学号}\underline{\makebox[8.5em][c]{\studentNum}}
+    \emph{实践日期}\underline{\makebox[2.8em][c]{\dateYear}}\emph{年}%
+    \underline{\makebox[1.8em][c]{\dateMonth}}\emph{月}%
+    \underline{\makebox[1.8em][c]{\dateDay}}\emph{日}
+    \emph{成绩评定}\underline{\hspace{3.8em}}\\[2.5pt]
+    \rule{\textwidth}{0.15em}
+\end{center}
+\vspace{-7pt}
+
+% ==================== 交付物速览栏 ====================
+\begin{center}
+\begin{tikzpicture}
+\node[fill=SoftBg, draw=BorderGray, rounded corners=3pt, inner sep=4pt, text width=0.975\textwidth, font=\footnotesize] {
+\textbf{\color{Primary}项目名称：}QuantPulse 金融标的时序分析终端（Dark FinTech Web 平台）\hfill
+\textbf{\color{Primary}技术栈：}SPA + REST API (Vercel / FastAPI)\\[1.5pt]
+\textbf{\color{Primary}代码仓库链接：}\texttt{https://github.com/<your-username>/quantpulse-stage1}\hfill
+\textbf{\color{Primary}在线访问链接：}\texttt{https://<your-project>.vercel.app}
+};
+\end{tikzpicture}
+\end{center}
+\vspace{-8pt}
+
+\small
+
+% ==================== 1. 引言 ====================
+\section{引言}
+
+金融市场价格序列兼具高噪声、非平稳性与事件驱动特性，融合历史量价时序与财经文本情感极性是自然语言处理与金融工程交叉领域的重要研究方向。围绕课程大作业“面向金融标的的时序建模方法”，阶段一的工程核心在于借助 Vibe Coding 快速搭建一套结构解耦、稳定可访问的前后端分离 Web 平台，完整跑通\textbf{“前端输入股票代码 $\rightarrow$ 后端接收校验并返回结构化数据 $\rightarrow$ 前端多维可视化展示”}的端到端链路。系统在满足零报错通信与免费云端一键托管（Vercel）的同时，采用暗黑金融终端（Dark FinTech）界面审美，并在接口契约中预留技术指标与 NLP 财经舆情情感字段，为后续阶段接入真实行情与大语言模型情感时序预测奠定高内聚、可扩展的工程基座。
+
+% ==================== 2. 方法 ====================
+\section{方法}
+
+\subsection{前后端分离架构与双引擎后端设计}
+
+系统通过标准 RESTful JSON 接口与跨源资源共享（CORS）彻底解耦表现层与计算层（架构见图~\ref{fig:arch}）。前端为无构建纯静态单页应用（\texttt{frontend/}），基于原生 \texttt{fetch} 异步请求后端（支持通过 URL 参数 \texttt{?api=} 自由切换任意后端服务地址）；后端提供契约完全一致的双引擎实现：其一为适配 Vercel 零配置托管的 Node.js Serverless 函数集（\texttt{api/health.js}、\texttt{api/stocks.js}、\texttt{api/stock.js}，由 \texttt{vercel.json} 自动路由），其二为基于 Python FastAPI 与 Pydantic 强类型校验的标准微服务（\texttt{backend/main.py}），并配套零依赖本地启动脚本（\texttt{start\_local.ps1}）以保证在任意 Windows 终端开箱即用。
+
+\begin{figure}[htbp]
+\centering
+\vspace{-4pt}
+\begin{tikzpicture}[
+    box/.style={rectangle, draw=Primary!70, fill=SoftBg, rounded corners=3pt, align=center, font=\scriptsize, minimum height=1.02cm, inner xsep=4pt, inner ysep=3pt},
+    arr/.style={-{Stealth[length=1.8mm]}, thick, color=Accent}
+]
+\node[box, text width=3.15cm] (fe) {\textbf{\color{Primary}暗黑金融前端 SPA}\\HTML5 / CSS3 / Canvas\\代码检索 $\cdot$ K线 $\cdot$ API透视};
+\node[box, right=1.55cm of fe, text width=3.30cm] (api) {\textbf{\color{Primary}RESTful JSON 网关}\\\texttt{/api/health}, \texttt{/api/stocks}\\\texttt{/api/stock?symbol=\&days=}};
+\node[box, right=0.52cm of api, text width=3.05cm] (be) {\textbf{\color{Primary}双引擎无状态后端}\\Vercel Node Serverless\\FastAPI (Pydantic)};
+\node[box, right=0.52cm of be, text width=3.15cm] (eng) {\textbf{\color{Primary}时序与舆情模拟引擎}\\确定性 GBM OHLCV\\MA5/20/RSI + FinNLP};
+
+\draw[arr] ([yshift=4.5pt]fe.east) -- node[above=1pt, font=\tiny, color=MutedText]{HTTP GET} ([yshift=4.5pt]api.west);
+\draw[arr] ([yshift=-4.5pt]api.west) -- node[below=1pt, font=\tiny, color=MutedText]{JSON / CORS} ([yshift=-4.5pt]fe.east);
+\draw[arr] (api.east) -- (be.west);
+\draw[arr] (be.east) -- (eng.west);
+\end{tikzpicture}
+\vspace{-6pt}
+\caption{QuantPulse 前后端分离系统架构与端到端数据流}
+\label{fig:arch}
+\vspace{-6pt}
+\end{figure}
+
+\subsection{确定性金融时序建模、技术指标与暗黑终端可视化}
+
+后端对输入代码执行正则校验（\texttt{\^{}[A-Z0-9.\_-]\{1,14\}\$}，覆盖 8 只预设美股/A 股及任意自定义标的，非法代码返回 HTTP~400），经 FNV-1a 哈希生成确定性随机种子，结合 Box-Muller 采样与离散几何布朗运动（GBM）合成可复现的交易日 OHLCV 序列：$S_t = S_{t-1}\exp(\mu + \sigma Z_t),\; Z_t \sim \mathcal{N}(0,1)$。服务端同步计算 $\text{MA}_5$、$\text{MA}_{20}$、14 日相对强弱指数 $\text{RSI}_{14}$ 及年化波动率 $\sigma_{\text{ann}} = \sqrt{252}\,\mathrm{Std}(\Delta \ln S_t)$，并附带含 $[-1,1]$ 情感极性的关联快讯数组以预留阶段二 FinBERT 特征接口。前端针对 16:9 宽屏桌面设计高分屏 Canvas 金融图表，支持 K 线/折线面积图切换、均线与成交量叠加、十字光标联动，并内嵌\textbf{前后端通信实时透视面板}，实时呈现请求路径、HTTP 状态码、往返延迟（RTT）与格式化 JSON 报文。
+
+% ==================== 3. 实验 ====================
+\section{实验}
+
+\subsection{全链路接口通信实测与异常边界校验}
+
+在本地全栈服务环境下，我们对静态资源分发、健康检查、热门标的目录、多市场标的（美股、A 股、未预设自定义代码）查询及畸形代码拦截进行了端到端实测，结果见表~\ref{tab:api}。全部 7 项 REST 用例均 100\% 通过状态码与 CORS 校验，API 平均响应耗时 23.98\,ms，前端浏览器全程无控制台报错或跨域异常。
+
+\begin{table}[htbp]
+\centering
+\vspace{-2pt}
+\caption{QuantPulse 前后端全链路 REST API 实测结果与边界校验（本地环回测试）}
+\label{tab:api}
+\vspace{2pt}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\ttfamily\scriptsize}l c r r >{\raggedright\arraybackslash}p{7.15cm}@{}}
+\toprule
+\multicolumn{1}{@{}l}{\bfseries 请求接口路径（GET）} & \bfseries 状态码 & \bfseries 延迟 (ms) & \bfseries 载荷 (B) & \bfseries 返回数据与核心指标验证结果 \\
+\midrule
+/api/health & 200 OK & 21.48 & 160 & 服务探针正常，返回运行时标识与 UTC 时间戳 \\
+/api/stocks & 200 OK & 23.68 & 1,062 & 返回 8 只美股与 A 股热门标的元数据目录 \\
+/api/stock?symbol=AAPL\&days=30 & 200 OK & 30.96 & 4,784 & 30 日序列，收 \$294.49 (+0.12\%)，RSI 63.8，舆情 +0.39 \\
+/api/stock?symbol=NVDA\&days=60 & 200 OK & 24.21 & 8,475 & 60 日序列，收 \$136.64 (+0.97\%)，年化波动 49.4\% \\
+/api/stock?symbol=600519.SH\&days=60 & 200 OK & 34.20 & 8,875 & A 股人民币标定（贵州茅台），收 $\yen$1377.13，RSI 29.3 \\
+/api/stock?symbol=GOOG\&days=30 & 200 OK & 22.86 & 4,793 & 非预设自定义代码哈希生成，收 \$106.29 (-3.32\%) \\
+/api/stock?symbol=INVALID!! & 400 Err & 10.75 & 121 & 正则校验拦截非法输入，前端正确弹出错误横幅提示 \\
+\bottomrule
+\end{tabular}
+\vspace{-5pt}
+\end{table}
+
+\subsection{暗黑金融风界面验收与 Vibe Coding 工程迭代}
+
+在 $1536\times 780$ 无头 Chromium 中对 \texttt{AAPL}（30D K 线图）与 \texttt{600519.SH}（60D 折线面积图）执行端到端视觉验收：顶栏搜索表单、8 标的快捷栏、4 张 KPI 卡片、高分屏金融图表及右侧舆情与 JSON 透视窗均在一屏内完整对齐，无元素溢出。迭代中通过测试闭环解决了两类问题：（1）将本地启动器由受限的 \texttt{HttpListener} 改为环回多线程 \texttt{TcpListener} 并补充 UTF-8 BOM，彻底避免非管理员权限下的启动异常；（2）修正等宽字体混排导致“K线图”按钮字距重叠及中性舆情徽章色阶偏差。
+
+% ==================== 4. 结论 ====================
+\section{结论}
+
+阶段一依托 Vibe Coding 高效完成了前后端分离金融标的时序分析系统 \textbf{QuantPulse} 的研发、全链路实测与暗黑金融风终端构建，同时具备 Vercel 免费一键部署与 Python FastAPI 独立运行能力。下一阶段将基于现有解耦 API 契约替换真实历史行情源，引入预训练金融情感模型（FinBERT / 中文金融大模型）提取财经快讯情感时序特征，进一步开展量价与文本多模态融合的金融时序建模研究。
+
+\end{document}

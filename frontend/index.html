@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuantPulse · 金融标的时序分析终端</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="shell">
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-gem">◈</div>
+      <div>
+        <h1>QuantPulse 金融时序终端</h1>
+        <small>面向金融标的的时序建模方法 · 前后端分离架构（阶段一）</small>
+      </div>
+    </div>
+
+    <form class="search-form" id="searchForm">
+      <input
+        type="text"
+        class="search-input"
+        id="symbolInput"
+        value="AAPL"
+        placeholder="输入股票代码（如 AAPL / NVDA / 600519.SH / 300750.SZ）"
+        autocomplete="off"
+      />
+      <button type="submit" class="search-btn" id="queryBtn">查询标的</button>
+    </form>
+
+    <div class="api-status" id="apiStatusPill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusLabel">Connecting API...</span>
+    </div>
+  </header>
+
+  <!-- ==================== QUICK TICKERS ==================== -->
+  <div class="ticker-bar" id="tickerBar">
+    <span class="ticker-label">热门标的：</span>
+  </div>
+
+  <div class="err-banner" id="errBanner"></div>
+
+  <!-- ==================== 4 KPI CARDS ==================== -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-title"><span>最新收盘价</span><span id="kpiDate">--</span></div>
+      <div class="kpi-main">
+        <span id="kpiPrice">--</span>
+        <span id="kpiChangePill" class="pill-up">--</span>
+      </div>
+      <div class="kpi-sub" id="kpiOhlc">开 -- · 高 -- · 低 --</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-title"><span>区间极值与年化波动率</span><span id="kpiWindowTag">30D</span></div>
+      <div class="kpi-main">
+        <span id="kpiVol">--%</span>
+        <span style="font-size:11.5px;color:var(--text-2);font-weight:500;">Ann. Vol</span>
+      </div>
+      <div class="kpi-sub" id="kpiRange">区间高 -- · 区间低 --</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-title"><span>均线与动量指标</span><span id="kpiRsi">RSI(14) --</span></div>
+      <div class="kpi-main" style="font-size:17px;"><span id="kpiTrend">--</span></div>
+      <div class="kpi-sub" id="kpiMaLine">MA5 -- · MA20 --</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-title"><span>NLP 财经舆情指数</span><span>FinNLP Preview</span></div>
+      <div class="kpi-main">
+        <span id="kpiSentScore">--</span>
+        <span id="kpiSentPill" class="pill-up">--</span>
+      </div>
+      <div class="kpi-sub">阶段二将接入真实财经文本情感时序融合</div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="main-grid">
+    <!-- Left: Interactive Candlestick / Area Chart -->
+    <section class="panel">
+      <div class="panel-hd">
+        <div class="stock-title">
+          <h2 id="stockHeader">Apple Inc. (AAPL)</h2>
+          <span class="mkt-badge" id="marketBadge">NASDAQ</span>
+          <span class="sector-tag" id="sectorTag">消费电子与AI生态</span>
+        </div>
+        <div class="ctrl-cluster">
+          <div class="seg" id="daysGroup">
+            <button type="button" data-days="15">15D</button>
+            <button type="button" class="active" data-days="30">30D</button>
+            <button type="button" data-days="60">60D</button>
+            <button type="button" data-days="90">90D</button>
+          </div>
+          <div class="seg" id="chartTypeGroup">
+            <button type="button" class="active" data-type="candle">K线图</button>
+            <button type="button" data-type="line">折线图</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-hud" id="chartHud">
+        <span>日期 <b id="hDate">--</b></span>
+        <span>开 <b id="hOpen">--</b></span>
+        <span>高 <b id="hHigh">--</b></span>
+        <span>低 <b id="hLow">--</b></span>
+        <span>收 <b id="hClose">--</b></span>
+        <span>量 <b id="hVol">--</b></span>
+        <span class="ma5-c">MA5 <b id="hMa5" class="ma5-c">--</b></span>
+        <span class="ma20-c">MA20 <b id="hMa20" class="ma20-c">--</b></span>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="chartCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Right: NLP News Feed + Live REST API Inspector -->
+    <aside class="side-col">
+      <section class="panel">
+        <div class="panel-hd" style="margin-bottom:8px;">
+          <div class="stock-title"><h2 style="font-size:14.5px;">📰 关联财经快讯与情感极性</h2></div>
+          <span class="sector-tag">NLP 特征预留接口</span>
+        </div>
+        <div class="news-list" id="newsList"></div>
+      </section>
+
+      <section class="panel api-box">
+        <div class="panel-hd" style="margin-bottom:8px;">
+          <div class="stock-title"><h2 style="font-size:14.5px;">⚡ 前后端通信实时透视 (REST API)</h2></div>
+          <span class="sector-tag" id="latencyTag">-- ms</span>
+        </div>
+        <div class="req-line">
+          <span class="req-url" id="reqUrlText">GET /api/stock?symbol=AAPL&amp;days=30</span>
+          <span class="http-ok" id="httpStatusBadge">200 OK</span>
+        </div>
+        <pre class="json-pre" id="jsonPreview">等待后端 JSON 响应...</pre>
+      </section>
+    </aside>
+  </main>
+
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
