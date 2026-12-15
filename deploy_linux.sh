@@ -1,28 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# QuantPulse 一键部署脚本（适用于北邮课程服务器 bupt.ibyteai.com）
-# 用法: bash deploy_linux.sh [端口号]   （默认端口 13016，对应学号 2024213016）
+# QuantPulse 阶段二 · Linux 课程服务器部署脚本
+# 用法: bash deploy_linux.sh [端口号]   （阶段二默认端口 13017）
 
-PORT="${1:-13016}"
+PORT="${1:-13017}"
+umask 077
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PID_FILE="$ROOT_DIR/quantpulse.pid"
 LOG_FILE="$ROOT_DIR/quantpulse.log"
 
 cd "$ROOT_DIR"
 
-# 1. 若已有旧实例在运行，先优雅停止
-if [ -f "$PID_FILE" ]; then
-  OLD_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
-  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
-    echo ">>> 停止旧服务进程 (PID=$OLD_PID)..."
-    kill "$OLD_PID" || true
-    sleep 1
-  fi
-  rm -f "$PID_FILE"
-fi
-
-# 2. 选择 Python 解释器
+# 1. 选择 Python 解释器
 PY_BIN=""
 if command -v python3 >/dev/null 2>&1; then
   PY_BIN="$(command -v python3)"
@@ -36,12 +26,22 @@ fi
 echo ">>> 使用解释器: $PY_BIN"
 echo ">>> 启动端口: $PORT"
 
-# 3. 优先使用 FastAPI + Uvicorn，若环境未安装则无缝降级为零依赖 Python3 标准库后端
-if "$PY_BIN" -c "import fastapi, uvicorn" >/dev/null 2>&1; then
+# 2. 在项目内安装 PDF 阅读依赖，不改动共享环境。
+export PYTHONPATH="$ROOT_DIR/.deps${PYTHONPATH:+:$PYTHONPATH}"
+if ! "$PY_BIN" -c 'from pypdf import PdfReader' >/dev/null 2>&1; then
+  "$PY_BIN" -m pip install --disable-pip-version-check --only-binary=:all: --target "$ROOT_DIR/.deps" 'pypdf>=6.6,<7'
+fi
+if [ -f "$PID_FILE" ]; then
+  bash "$ROOT_DIR/stop_linux.sh"
+  sleep 1
+fi
+
+# 3. 默认使用标准库。如已安装可选依赖，指定 ENGINE=fastapi 切换入口。
+if [ "${ENGINE:-stdlib}" = "fastapi" ]; then
   ENGINE="FastAPI + Uvicorn"
   nohup "$PY_BIN" -m uvicorn backend.main:app --host 0.0.0.0 --port "$PORT" >"$LOG_FILE" 2>&1 &
 else
-  ENGINE="Python3 Stdlib REST Server (零依赖模式)"
+  ENGINE="Python3 Stdlib REST Server + pypdf"
   nohup "$PY_BIN" "$ROOT_DIR/backend/stdlib_server.py" --host 0.0.0.0 --port "$PORT" >"$LOG_FILE" 2>&1 &
 fi
 
@@ -60,16 +60,14 @@ fi
 
 if command -v curl >/dev/null 2>&1; then
   HEALTH="$(curl -sS --max-time 3 "http://127.0.0.1:$PORT/api/health" || true)"
-  STOCK_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 3 "http://127.0.0.1:$PORT/api/stock?symbol=AAPL&days=30" || true)"
   echo ">>> 本地健康检查: $HEALTH"
-  echo ">>> 股票接口校验: HTTP $STOCK_CODE"
 fi
 
 echo ""
 echo "=============================================================="
 echo " ✅ QuantPulse 已在课程服务器后台常驻运行！"
-echo " 🌐 在线访问链接 : http://bupt.ibyteai.com:$PORT/"
-echo " 🔌 接口自测链接 : http://bupt.ibyteai.com:$PORT/api/stock?symbol=AAPL&days=30"
+echo " SSH 端口转发后打开 http://127.0.0.1:$PORT/"
+echo " 公告接口 http://127.0.0.1:$PORT/api/announcements?q=600519"
 echo " 📄 查看实时日志 : tail -f $LOG_FILE"
 echo " 🛑 停止后台服务 : bash $ROOT_DIR/stop_linux.sh"
 echo "=============================================================="

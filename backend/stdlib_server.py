@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-QuantPulse Zero-Dependency Python 3 Full-Stack Runner (Linux / Windows)
+QuantPulse Python 3 Full-Stack Runner (Linux / Windows, requires pypdf)
 当课程服务器环境未安装 FastAPI / Uvicorn 时自动启用，接口契约与 backend/main.py 完全一致。
-用法: python3 backend/stdlib_server.py --host 0.0.0.0 --port 13016
+用法: python3 backend/stdlib_server.py --host 127.0.0.1 --port 13017
 """
 
 import argparse
@@ -15,6 +15,11 @@ from pathlib import Path
 import random
 import re
 from urllib.parse import parse_qs, urlparse
+
+if __package__:
+    from .notices import announcements
+else:
+    from notices import announcements
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -220,9 +225,13 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
                 "status": "ok",
                 "service": "QuantPulse Financial Time-Series API",
                 "runtime": "BUPT Linux Python3 REST Server",
-                "version": "1.0.0",
+                "version": "2.0.0",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             })
+
+        if path == "/api/announcements":
+            code, payload = announcements(qs.get("q", [""])[0], qs.get("refresh", ["0"])[0] == "1")
+            return self._send_json(code, payload)
 
         if path == "/api/stocks":
             return self._send_json(200, {
@@ -243,7 +252,7 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
         try:
             target = (FRONTEND_DIR / rel).resolve()
             root = FRONTEND_DIR.resolve()
-            if str(target).startswith(str(root)) and target.is_file():
+            if root in target.parents and target.is_file():
                 data = target.read_bytes()
                 mime = MIME_TYPES.get(target.suffix.lower(), "application/octet-stream")
                 self.send_response(200)
@@ -265,8 +274,8 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description="QuantPulse Python 3 Full-Stack Server")
-    parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=13016)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=13017)
     args = parser.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), QuantPulseHandler)
     print(f"QuantPulse server listening on http://{args.host}:{args.port}/", flush=True)

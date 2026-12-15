@@ -1,6 +1,6 @@
 """
 QuantPulse Financial Time-Series Backend (FastAPI)
-课程大作业阶段一：面向金融标的的时序建模方法 — 独立 Python 后端服务
+课程大作业阶段二 · 真实公告采集与阶段一模拟行情
 启动方式：uvicorn main:app --reload --port 8000
 """
 
@@ -17,10 +17,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+if __package__:
+    from .notices import announcements
+else:
+    from notices import announcements
+
 app = FastAPI(
     title="QuantPulse Financial Time-Series API",
-    description="前后端分离股票行情与舆情接口（课程大作业阶段一）",
-    version="1.0.0",
+    description="A 股公告采集、文本清洗与模拟行情接口",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -76,9 +81,17 @@ def health_check():
         "status": "ok",
         "service": "QuantPulse Financial Time-Series API",
         "runtime": "Python FastAPI",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+
+
+@app.get("/api/announcements")
+def get_announcements(q: str = "", refresh: str = "0"):
+    status, payload = announcements(q, refresh == "1")
+    if status != 200:
+        raise HTTPException(status_code=status, detail=payload["detail"])
+    return payload
 
 
 @app.get("/api/stocks")

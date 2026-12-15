@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Decoupled API base: defaults to same-origin (Vercel / Local Server), or ?api=http://127.0.0.1:8000 for FastAPI
+  // Use the same origin by default, or ?api=http://127.0.0.1:8000 for a separate FastAPI service.
   const params = new URLSearchParams(window.location.search);
   const API_BASE = (params.get("api") || "").replace(/\/$/, "");
 
@@ -121,6 +121,7 @@
 
   function renderDashboard(data) {
     const { meta, summary, news, series } = data;
+    $("noticesLink").href = /^\d{6}\./.test(meta.symbol) ? "./?q=" + meta.symbol.slice(0, 6) : "./";
     const cs = currencySign(meta.currency);
     const isUp = summary.change >= 0;
 

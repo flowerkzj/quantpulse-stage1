@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 PID_FILE="$ROOT_DIR/quantpulse.pid"
 
 if [ ! -f "$PID_FILE" ]; then
@@ -10,7 +10,12 @@ if [ ! -f "$PID_FILE" ]; then
 fi
 
 PID="$(cat "$PID_FILE" 2>/dev/null || true)"
-if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
+if [[ "$PID" =~ ^[1-9][0-9]*$ ]] && kill -0 "$PID" 2>/dev/null; then
+  if [ "$(readlink "/proc/$PID/cwd")" != "$ROOT_DIR" ] ||
+     ! grep -azEq '(^|/)backend/stdlib_server\.py$|^backend\.main:app$' "/proc/$PID/cmdline"; then
+    echo "进程与本项目不符，未停止。"
+    exit 1
+  fi
   kill "$PID"
   echo "✅ 已停止 QuantPulse 服务 (PID=$PID)。"
 else
