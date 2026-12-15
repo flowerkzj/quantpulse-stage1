@@ -42,7 +42,7 @@
 
   async function loadCatalog() {
     try {
-      const resp = await fetch(`${API_BASE}/api/stocks`);
+      const resp = await fetch(`${API_BASE}/api/demo/stocks`);
       if (!resp.ok) return;
       const data = await resp.json();
       const bar = $("tickerBar");
@@ -57,8 +57,8 @@
 
   async function fetchStock(symbol, days) {
     const cleanSym = String(symbol || "").trim().toUpperCase();
-    const url = `${API_BASE}/api/stock?symbol=${encodeURIComponent(cleanSym)}&days=${days}`;
-    $("reqUrlText").textContent = `GET /api/stock?symbol=${cleanSym}&days=${days}`;
+    const url = `${API_BASE}/api/demo/stock?symbol=${encodeURIComponent(cleanSym)}&days=${days}`;
+    $("reqUrlText").textContent = `GET /api/demo/stock?symbol=${cleanSym}&days=${days}`;
     $("errBanner").style.display = "none";
     $("queryBtn").disabled = true;
     $("queryBtn").textContent = "请求中...";
@@ -121,7 +121,7 @@
 
   function renderDashboard(data) {
     const { meta, summary, news, series } = data;
-    $("noticesLink").href = /^\d{6}\./.test(meta.symbol) ? "./?q=" + meta.symbol.slice(0, 6) : "./";
+    $("noticesLink").href = /^\d{6}\./.test(meta.symbol) ? "./?symbol=" + meta.symbol.slice(0, 6) : "./";
     const cs = currencySign(meta.currency);
     const isUp = summary.change >= 0;
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# QuantPulse 阶段二 · Linux 课程服务器部署脚本
-# 用法: bash deploy_linux.sh [端口号]   （阶段二默认端口 13017）
+# QuantPulse 阶段三 · Linux 课程服务器部署脚本
+# 用法: bash deploy_linux.sh [端口号]   （阶段三默认端口 13018）
 
-PORT="${1:-13017}"
+PORT="${1:-13018}"
 umask 077
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PID_FILE="$ROOT_DIR/quantpulse.pid"
@@ -67,7 +67,7 @@ echo ""
 echo "=============================================================="
 echo " ✅ QuantPulse 已在课程服务器后台常驻运行！"
 echo " SSH 端口转发后打开 http://127.0.0.1:$PORT/"
-echo " 公告接口 http://127.0.0.1:$PORT/api/announcements?q=600519"
+echo " 行情接口 http://127.0.0.1:$PORT/api/stock?symbol=600519"
 echo " 📄 查看实时日志 : tail -f $LOG_FILE"
 echo " 🛑 停止后台服务 : bash $ROOT_DIR/stop_linux.sh"
 echo "=============================================================="

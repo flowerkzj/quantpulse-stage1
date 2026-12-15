@@ -108,7 +108,7 @@
     for (const button of $("quick").querySelectorAll("button")) {
       button.classList.toggle("chosen", [button.dataset.q, button.textContent].includes(data.query));
     }
-    $("market").href = "./market.html?symbol=" + (stock && first ? first.symbol : "600519.SH");
+    $("market").href = "./?symbol=" + (stock && first ? first.code : "600519");
     document.title = $("company").textContent + " · A 股公告采集 · QuantPulse";
     if (!first) {
       showMessage("没有匹配的公告", "请检查股票代码，或换一个更短的标题关键词。");

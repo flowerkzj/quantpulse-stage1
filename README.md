@@ -1,61 +1,66 @@
-# QuantPulse · 金融标的时序分析系统
+# QuantPulse · A 股行情与公告看板
 
-北京邮电大学《自然语言处理》课程作业二 · 邹俊华
+北京邮电大学《自然语言处理》课程作业二 · 阶段三 · 邹俊华
 
-输入 A 股代码、股票简称或标题关键词，QuantPulse 会从[巨潮资讯网](https://www.cninfo.com.cn/)获取上市公司公告，提取 PDF 正文，清洗、去重后存入 SQLite。选择一份公告即可对照原文与清洗结果、打开原始 PDF 或导出 JSON。
+输入股票代码或简称，查看真实的 A 股**不复权日线**。Python 后端计算技术指标，前端用 [Apache ECharts](https://echarts.apache.org/handbook/zh/basics/download/) 将 K 线、成交量和 MACD 对齐到同一交易日。点击「公司公告」可查看这只股票在[巨潮资讯网](https://www.cninfo.com.cn/)发布的公告原文和清洗结果。
 
-![贵州茅台公告原文、清洗后文本和重复采集统计](screenshots/02-600519-dedup.jpg)
+![课程服务器上的贵州茅台行情看板，显示 60 个交易日的 K 线、均线、成交量、MACD 和区间对比](screenshots/03-market-dashboard.jpg)
 
-## 项目阶段
+## 看板操作
 
-| 版本 | 主要功能 | 入口 |
-| --- | --- | --- |
-| 阶段二 · v2.0 | 真实公告采集、文本清洗与持久化 | [前端](frontend/index.html) · [采集后端](backend/notices.py) · [运行截图](screenshots/) |
-| 阶段一 · v1.0 | 股票代码查询与模拟行情展示 | [原始代码](https://github.com/flowerkzj/quantpulse-stage1/tree/v1.0) · [报告](https://github.com/flowerkzj/quantpulse-stage1/blob/v1.0/main.pdf) · [LaTeX 源码](https://github.com/flowerkzj/quantpulse-stage1/blob/v1.0/main.tex) |
+1. 输入 `600519`、`300750.SZ`、`SH600519` 或完整股票简称后按 Enter。也可按 `/` 定位搜索框，输入拼音首字母后从候选列表中选择。点击星标可保存自选股，列表仅存在当前浏览器。
+2. 选择近 20、60、120 或 250 个交易日。滚轮缩放，拖动平移，双击复位。悬停可查看开高低收和当日指标，也可以聚焦图表后用左右方向键逐日查看。
+3. 默认显示均线和 MACD，点击 BOLL 可叠加布林带。K 线红涨绿跌，以开盘和收盘价比较。顶部涨跌幅按前一交易日收盘价计算。
+4. 右侧将个股与上证指数、深证成指、创业板指按可见区间的相同首尾交易日对比。缺少对应日期时显示短横线。导出按钮下载当前可见区间的 CSV，含价格、成交量和指标。
 
-当前主分支使用 Python 服务提供公告采集和静态页面。导航栏中的“模拟行情”保留阶段一的演示功能，模拟数据不参与公告采集。
+## 启动与部署
 
-## 运行效果
-
-在课程服务器上输入 `600519`，页面展示贵州茅台最近 8 份公告。选择[贵州茅台 2026 年中期权益分派实施公告](https://static.cninfo.com.cn/finalpage/2026-12-12/1225720858.PDF)，可对照 4 页 PDF 的提取原文与清洗结果。该样本由 2,371 个字符精简到 1,887 个字符，合并 28 处断行。截图记录了 2026 年 12 月 14 日的实际采集结果，之后查询会随公告更新。
-
-| 实际操作 | 获取公告 | 新增入库 | 重复跳过 |
-| --- | ---: | ---: | ---: |
-| [首次采集贵州茅台](screenshots/01-600519-initial.jpg) | 8 | 8 | 0 |
-| [点击“重新采集”](screenshots/02-600519-dedup.jpg) | 8 | 0 | 8 |
-| 输入标题关键词“回购” | 8 | 8 | 0 |
-
-## 启动与访问
-
-使用 Python 3.10 或以上版本。在项目根目录安装 PDF 解析依赖并启动标准库 HTTP 服务。
+在项目根目录使用 Python 3.10 或更高版本。行情看板只依赖 Python 标准库。公告页的 PDF 正文提取需要 pypdf。
 
 ```bash
 python -m pip install "pypdf>=6.6,<7"
 python backend/stdlib_server.py --host 127.0.0.1 --port 8080
 ```
 
-打开 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)，输入 `600519`、`宁德时代` 或 `回购` 即可体验。安装依赖与首次采集需要联网。
+打开[本地看板](http://127.0.0.1:8080/)。首次查询需要后端能够访问数据源。Windows 用户也可运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start_local.ps1`。可选 FastAPI 入口与上述服务共用行情、指标和存储逻辑，安装 `backend/requirements.txt` 后运行 `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8080`。
 
-- **Windows**　也可运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start_local.ps1`，启动器会在当前项目创建独立虚拟环境。
-- **Linux 课程服务器**　使用 `bash deploy_linux.sh 13017` 后台启动，使用 `bash stop_linux.sh` 停止。若课程网络要求 SSH 转发，使用自己的账号建立本地转发后再访问对应端口。
+**课程服务器**使用独立目录运行 `bash deploy_linux.sh 13018`。访问 `/api/health` 可核对服务版本为 `3.0.0`。仅开放 SSH 的网络需先转发端口，替换下方示例中的 SSH 端口、用户名和主机名。
 
-可选 FastAPI 入口与标准库入口共用采集逻辑和数据库。安装 `python -m pip install -r backend/requirements.txt` 后，运行 `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8080`，选择其中一种入口即可。
+```bash
+ssh -N -p <SSH端口> -L 127.0.0.1:13018:127.0.0.1:13018 <用户名>@<课程服务器>
+```
 
-## 采集、清洗与存储
+保持连接，打开[经 SSH 转发的阶段三看板](http://127.0.0.1:13018/)。关闭连接只会断开当前电脑的转发。服务端可在部署目录运行 `bash stop_linux.sh` 停止服务。
 
-1. **检索**　`GET /api/announcements?q=600519` 接收股票代码、股票简称或标题关键词。代码支持 `600519.SH`、`SH600519` 等形式。程序从巨潮证券目录匹配代码或简称，其他文字走公告标题检索。每批最多获取 8 份 A 股公告。页面的分类标签按标题中的关键词生成。
-2. **提取**　后端根据公告目录给出的路径下载原始 PDF，用 pypdf 提取含排版空白的文字，保存为 `raw`。单份 PDF 上限为 12 MiB，最多读取前 8 页。长文在页面标明已读取页数与总页数。纯图片扫描件未做 OCR，无法提取足够文字的文件会跳过并提示。
-3. **清洗**　保留原文另存 `cleaned`。清除控制字符、独立页码和空行，压缩连续空白，规范全角字母、数字和项目符号，按行尾标点和标题特征合并疑似中文断行。跨列排版和表格可能影响提取结果，数字与版式以原始 PDF 为准。
-4. **去重**　先按证券代码和公告编号复用记录。对所有页均已提取的公告，再按同一股票的清洗文本 SHA-256 去重。长文节选仅按编号去重，避免因封面相似误判。SQLite 的唯一索引与写事务防止并发重复入库。
-5. **持久化**　首次查询会创建 `data/cninfo.sqlite3`。`notices` 保存证券、标题、公告日期、来源、原始链接、原文、清洗文本、页数、字符统计和采集时间。`notice_keys` 维护公告编号与文本记录的映射，`batches` 保存每个查询最近一次采集的记录与统计。
-6. **刷新**　相同查询在 10 分钟内默认读取缓存，页面显示原批次时间和统计。“重新采集”通过 `refresh=1` 跳过查询缓存，重读目录并只下载未入库的文件。上游临时失败时标明历史记录，首次查询无历史数据时显示错误。
+## 行情与指标
 
-## 代码入口
+[行情服务](backend/quotes.py)优先请求[新浪财经](https://finance.sina.com.cn/)日线，失败时切换至[腾讯证券](https://gu.qq.com/)。后端检查价格关系、日期和成交量，按日期去重并升序排列。接口以股为单位，腾讯返回的手数乘以 100 折算为近似股数。页面按手或万手显示。
 
-| 文件 | 用途 |
+每次最多获取 500 条日线，[指标模块](backend/indicators.py)先按完整历史计算，再截取所需区间。窗口不足时对应均线和布林带留空。未收盘的日线可能变动或延迟，不复权价格会受除权除息影响。
+
+| 图形 | 计算方式 |
 | --- | --- |
-| `frontend/index.html`、`notices.js`、`notices.css` | 检索、排序、原文对照、复制与 JSON 导出 |
-| `backend/notices.py` | 巨潮目录与文件请求、清洗、去重、SQLite 读写 |
-| `backend/pdf_reader.py` | 在独立子进程提取 PDF 版式文本 |
-| `backend/stdlib_server.py`、`backend/main.py` | 标准库 HTTP 服务和可选 FastAPI 服务 |
-| `frontend/market.html`、`app.js`、`styles.css` | 阶段一模拟行情页面 |
+| MA | 最近 5、10、20、60 个交易日收盘价的算术平均值 |
+| BOLL | 中轨为 MA20，上下轨分别加减最近 20 日收盘价的两倍总体标准差 |
+| MACD | DIF = EMA12 − EMA26，DEA = EMA9(DIF)，柱值为 2 × (DIF − DEA)。价格 EMA 从首个收盘价开始递推 |
+| 成交量 | 叠加 5 日和 10 日均量线。金色菱形表示当日成交量至少为此前 5 个交易日平均成交量的两倍 |
+
+行情保存在 `data/quotes.sqlite3`，默认缓存 5 分钟。「重新获取行情」可跳过缓存。两个来源都不可用时，页面明确标注历史缓存及抓取时间。没有历史记录时返回错误。阶段一模拟数据只供独立的 `/api/demo/` 接口使用。
+
+## 接口与验证
+
+| GET 路径 | 用途 |
+| --- | --- |
+| `/api/stock?symbol=600519&days=250` | 获取日线与技术指标。支持 1 至 500 条，`refresh=1` 可强制刷新 |
+| `/api/stock?symbol=sh000001&kind=index&days=300&compact=1` | 获取指数的日期与收盘价序列，区分上证指数和个股 `000001.SZ` |
+| `/api/stocks?q=gzmt` | 按代码、简称或拼音查找股票 |
+| `/api/announcements?q=600519` | 获取公告原文、清洗结果和去重统计 |
+
+在根目录运行 `python -m unittest discover -s tests -v`。7 项离线测试覆盖指标公式、时间窗口、成交量单位、日期去重、参数校验、备用源和历史缓存。课程服务器另以贵州茅台、宁德时代、五粮液、平安银行、比亚迪各 500 条日线复核指标，并确认截取近 20 日后指标和完整序列的最后 20 条一致。
+
+前端入口为 [index.html](frontend/index.html)，[board.js](frontend/board.js) 处理搜索、自选和对比，[charts.js](frontend/charts.js) 负责图表联动。随项目提供 ECharts 5.6.0 的浏览器文件、[许可证](frontend/vendor/echarts-LICENSE.txt)和[声明](frontend/vendor/echarts-NOTICE.txt)，浏览器无需联网加载图表库。
+
+## 历史阶段
+
+- [阶段二 v2.0](https://github.com/flowerkzj/quantpulse-stage1/tree/v2.0) 保留真实公告采集、清洗、去重和存储。[首次采集截图](screenshots/01-600519-initial.jpg)与[重复采集截图](screenshots/02-600519-dedup.jpg)记录同一批公告的入库情况。
+- [阶段一 v1.0](https://github.com/flowerkzj/quantpulse-stage1/tree/v1.0) 保留模拟行情、[一页报告](https://github.com/flowerkzj/quantpulse-stage1/blob/v1.0/main.pdf)和 [LaTeX 源文件](https://github.com/flowerkzj/quantpulse-stage1/blob/v1.0/main.tex)。

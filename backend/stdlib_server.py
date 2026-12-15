@@ -2,7 +2,7 @@
 """
 QuantPulse Python 3 Full-Stack Runner (Linux / Windows, requires pypdf)
 当课程服务器环境未安装 FastAPI / Uvicorn 时自动启用，接口契约与 backend/main.py 完全一致。
-用法: python3 backend/stdlib_server.py --host 127.0.0.1 --port 13017
+用法: python3 backend/stdlib_server.py --host 127.0.0.1 --port 13018
 """
 
 import argparse
@@ -18,8 +18,10 @@ from urllib.parse import parse_qs, urlparse
 
 if __package__:
     from .notices import announcements
+    from .quotes import quote, suggestions
 else:
     from notices import announcements
+    from quotes import quote, suggestions
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -224,8 +226,8 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
             return self._send_json(200, {
                 "status": "ok",
                 "service": "QuantPulse Financial Time-Series API",
-                "runtime": "BUPT Linux Python3 REST Server",
-                "version": "2.0.0",
+                "runtime": "Python 3 REST Server",
+                "version": "3.0.0",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             })
 
@@ -233,7 +235,14 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
             code, payload = announcements(qs.get("q", [""])[0], qs.get("refresh", ["0"])[0] == "1")
             return self._send_json(code, payload)
 
+        if path in ("/api/stock", "/api/market"):
+            args = {k: qs[k][0] for k in ("days", "kind", "refresh", "compact") if k in qs}
+            return self._send_json(*quote(qs.get("symbol", [""])[0], **args))
+
         if path == "/api/stocks":
+            return self._send_json(200, suggestions(qs.get("q", [""])[0]))
+
+        if path == "/api/demo/stocks":
             return self._send_json(200, {
                 "count": len(CATALOG),
                 "stocks": [
@@ -242,7 +251,7 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
                 ],
             })
 
-        if path == "/api/stock":
+        if path == "/api/demo/stock":
             sym = qs.get("symbol", ["AAPL"])[0]
             days = qs.get("days", ["30"])[0]
             code, payload = build_stock_payload(sym, days)
@@ -275,7 +284,7 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description="QuantPulse Python 3 Full-Stack Server")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=13017)
+    parser.add_argument("--port", type=int, default=13018)
     args = parser.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), QuantPulseHandler)
     print(f"QuantPulse server listening on http://{args.host}:{args.port}/", flush=True)

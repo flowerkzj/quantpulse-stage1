@@ -24,6 +24,7 @@ Thumbs.db
 /deploy_bupt.ps1
 /open_bupt.cmd
 /open_stage2.cmd
+/open_stage3.cmd
 
 # 阶段一已归档到 v1.0，本机原件仍可保留
 /README-stage1.md
