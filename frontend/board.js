@@ -6,6 +6,8 @@
   const signed = v => v == null ? "—" : (v>0?"+":"") + fixed(v);
   const percent = v => v == null ? "—" : signed(v) + "%";
   const tone = v => v>0 ? "pos" : v<0 ? "neg" : "";
+  const price = v => v == null ? "—" : v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+
   const defaults = ["600519","300750","002594","601899","000001"];
   const benchmarks = {sh000001:"上证指数",sz399001:"深证成指",sz399006:"创业板指"};
   const watchData=new Map(), indexData=new Map(), pending=new Set();
@@ -29,6 +31,26 @@
     if (value!=null) el.textContent=value;
     return el;
   };
+  // Local pictograms identify familiar securities. Others use their first character.
+  const icons = {
+    "600519":"bottle","000858":"bottle","000568":"bottle","300750":"power",
+    "002594":"car","601899":"peak","000001":"bank","600036":"bank","601398":"bank",
+    "601288":"bank","601939":"bank","601988":"bank"
+  };
+  function emblem(code,name) {
+    const kind=icons[code], badge=make("span","badge");
+    badge.setAttribute("aria-hidden","true");
+    badge.dataset.kind=kind || "initial";
+    if (kind) {
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      const use=document.createElementNS(svg.namespaceURI,"use");
+      use.setAttribute("href","#i-"+kind);
+      svg.append(use);badge.append(svg);
+    } else {
+      badge.textContent=(name.replace(/^[*＊]?(?:ST|N|C)(?=[\u3400-\u9fff])/i,"")||name)[0];
+    }
+    return badge;
+  }
   function notify(text) {
     clearTimeout(toastTimer);
     put("toast",text); $("toast").hidden=false;
@@ -47,19 +69,25 @@
     const row=data.last;
     $("quote").hidden=false;
     put("name",data.name);put("code",data.symbol);put("exchange",data.exchange);
-    put("price",fixed(row.close));put("delta",signed(row.change));put("pct",percent(row.pct));
+    $("emblem").replaceChildren(emblem(data.code,data.name));
+    $("dayRange").style.setProperty("--position",(row.high===row.low ? 50 : 100*(row.close-row.low)/(row.high-row.low))+"%");
+    $("dayRange").title="日内最低 "+price(row.low)+" · 收盘 "+price(row.close)+" · 最高 "+price(row.high);
+    put("price",price(row.close));put("delta",signed(row.change));put("pct",percent(row.pct));
     $("latest").className="latest "+tone(row.change);
     for (const id of ["open","high","low"]) {
-      put(id,fixed(row[id]));
+      put(id,price(row[id]));
       $(id).className=tone(row.prevClose ? row[id]-row.prevClose : 0);
     }
-    put("prev",fixed(row.prevClose));
+    put("prev",price(row.prevClose));
     put("volume",(data.volumeEstimated?"≈":"")+(row.volume>=1000000?fixed(row.volume/1000000)+"万手":fixed(row.volume/100)+"手"));
     $("volume").title=(data.volumeEstimated?"约 ":"")+row.volume.toLocaleString("zh-CN")+" 股";
     put("amplitude",row.amplitude==null?"—":fixed(row.amplitude)+"%");
     const old=data.state==="stale";
     put("session","交易日 "+row.date);
     put("provider",data.source+" · 不复权"+(old?" · 历史缓存":data.state==="cached"?" · 缓存":""));
+    const pulled=data.fetchedAt.slice(0,19);
+    put("stamp","获取于 "+(pulled.slice(0,10)===row.date?"":pulled.slice(5,10)+" ")+pulled.slice(11));
+    $("stamp").title="北京时间 "+pulled.replace("T"," ");
     $("source").title="行情获取时间 "+data.fetchedAt.slice(0,19).replace("T"," ")+"（北京时间）";
     $("source").className=old?"old":"";
     $("alert").hidden=!old;
@@ -98,10 +126,12 @@
     const min=Math.min(...vals),max=Math.max(...vals);
     const path=vals.map((v,i)=>(i?"L":"M")+(2+86*i/Math.max(1,vals.length-1)).toFixed(1)+
       " "+(max===min?18:31-26*(v-min)/(max-min)).toFixed(1)).join(" ");
+    const tipX=vals.length===1?2:88,tipY=max===min?18:31-26*(vals[vals.length-1]-min)/(max-min);
     const id="fade"+code;
     svg.innerHTML='<defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1">'+
-      '<stop offset="0%" stop-color="currentColor" stop-opacity=".28"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+
-      '<path d="'+path+' L88 36 L2 36 Z" fill="url(#'+id+')"/><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.5"/>';
+      '<stop offset="0%" stop-color="currentColor" stop-opacity=".30"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+
+      '<path d="'+path+' L88 36 L2 36 Z" fill="url(#'+id+')"/><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.75" vector-effect="non-scaling-stroke"/>'+
+      '<circle cx="'+tipX+'" cy="'+tipY+'" r="2.1" fill="currentColor"/>';
     return svg;
   }
   function drawWatch() {
@@ -116,13 +146,14 @@
       if (code===current?.code) btn.setAttribute("aria-current","true");
       const label=make("span","label");
       label.append(make("b","",data?.name||code),make("small","",data?data.symbol:pending.has(code)?"加载中…":"点击重试"));
+      if (data) btn.append(emblem(data.code,data.name));
       btn.append(label);
       if (data) {
         const last=data.last;
         btn.title=last.date+" · "+data.source+" · 近 20 日收盘走势"+(data.state==="stale"?" · 历史缓存":"");
-        const price=make("span","watch-price");
-        price.append(make("b","",fixed(last.close)),make("small",tone(last.pct),percent(last.pct)));
-        btn.append(sparkline(data.series,code,last.pct),price);
+        const quoteLabel=make("span","watch-price");
+        quoteLabel.append(make("b","",price(last.close)),make("small",tone(last.pct),percent(last.pct)));
+        btn.append(sparkline(data.series,code,last.pct),quoteLabel);
         if (data.state==="stale") label.lastChild.textContent+=" · 旧";
       }
       btn.onclick=()=>load(code);
@@ -133,7 +164,7 @@
     if (!current) return;
     const a=current.series[visibleStart],b=current.series[visibleEnd];
     if (!a||!b) return;
-    put("range",a.date.slice(5)+" 至 "+b.date.slice(5));
+    put("range",a.date.slice(5).replace("-","/")+" – "+b.date.slice(5).replace("-","/"));
     $("range").title=a.date+" 至 "+b.date+" · 首尾收盘价变化";
     const rows=[[current.name,100*(b.close/a.close-1)]];
     for (const [id,name] of Object.entries(benchmarks)){
@@ -271,6 +302,12 @@
   document.querySelectorAll("[data-layer]").forEach(btn=>btn.onclick=()=>{
     btn.setAttribute("aria-pressed",String(chart.toggle(btn.dataset.layer)));
   });
+  const views=document.querySelectorAll("[data-view]");
+  views.forEach(btn=>btn.onclick=()=>{
+    views.forEach(item=>item.setAttribute("aria-pressed",String(item===btn)));
+    chart.setView(btn.dataset.view);
+  });
+  document.addEventListener("quantpulse:theme",chart.applyPalette);
   $("expand").onclick=()=>{
     const big=document.body.classList.toggle("big");
     $("expand").querySelector("use").setAttribute("href",big?"#i-shrink":"#i-expand");

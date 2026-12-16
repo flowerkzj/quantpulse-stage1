@@ -1,0 +1,27 @@
+@font-face {
+  font-family:Inter;src:url("./vendor/inter-latin.woff2") format("woff2");
+  font-style:normal;font-weight:100 900;font-display:swap;
+}
+:root {
+  color-scheme:dark;
+  --bg:#080c14;--mast:#0d121d;--card:#111824;--raised:#182231;--well:#0c121e;
+  --edge:#253043;--rule:#212c3d;--rail:#243046;--grid:#263146;
+  --ink:#f2f5fe;--body:#bac5d9;--muted:#91a2bc;--axis:#899ab3;
+  --accent:#89abff;--tint:#1c2b4a;--press:#527afa;--tint-edge:#334c7b;
+  --up:#ff6078;--down:#23d5a5;--gold:#ffca61;
+  --yellow:#ffc252;--cyan:#53c3ff;--violet:#ac8bff;--pink:#ff8ebc;--boll:#43d9d4;
+  --trend:#739aff;--shadow:0 6px 20px #02061124;--fade:#10182ff0;
+  --num:Inter,"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);font:14px/1.5 var(--num);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+}
+:root[data-theme=light] {
+  color-scheme:light;
+  --bg:#f1f4fa;--mast:#fff;--card:#fff;--raised:#f2f5fb;--well:#edf1f8;
+  --edge:#dbe2ee;--rule:#e7ecf4;--rail:#e5ebf5;--grid:#e5eaf2;
+  --ink:#14223c;--body:#42536f;--muted:#5f708b;--axis:#65748e;
+  --accent:#305bdb;--tint:#eaf0ff;--press:#3867ed;--tint-edge:#bed0fd;
+  --up:#df2848;--down:#008360;--gold:#d89008;
+  --yellow:#c57300;--cyan:#007cc3;--violet:#7645cb;--pink:#c54085;--boll:#098d90;
+  --trend:#356bf5;--shadow:0 6px 20px #24386609;--fade:#ffffffed;
+}
