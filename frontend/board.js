@@ -8,15 +8,11 @@
   const tone = v => v>0 ? "pos" : v<0 ? "neg" : "";
   const price = v => v == null ? "—" : v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 
-  const defaults = ["600519","300750","002594","601899","000001"];
   const benchmarks = {sh000001:"上证指数",sz399001:"深证成指",sz399006:"创业板指"};
   const watchData=new Map(), indexData=new Map(), pending=new Set();
-  let favorites=defaults.slice(), current, period=60, visibleStart=0, visibleEnd=0;
+  let favorites=stockNav.favorites, current, period=60, visibleStart=0, visibleEnd=0;
+  let requested=stockNav.start;
   let requestId=0, searchId=0, active=-1, searchTimer, toastTimer, adding=false;
-  try {
-    const stored=JSON.parse(localStorage.getItem("qp.watch.v3"));
-    if (Array.isArray(stored)) favorites=[...new Set(stored.filter(v=>/^\d{6}$/.test(v)))].slice(0,16);
-  } catch { /* localStorage may be disabled */ }
   const chart=createDailyChart((a,b)=>{
     visibleStart=a;visibleEnd=b;
     document.querySelectorAll("[data-days]").forEach(btn=>{
@@ -92,9 +88,8 @@
     $("source").className=old?"old":"";
     $("alert").hidden=!old;
     if (old) put("alert","行情源暂时不可用，当前为历史缓存。"+$("source").title);
-    $("notices").href="./announcements.html?q="+data.code;
+    stockNav.showQuote(data.code);
     document.title=data.name+" "+data.code+" · QuantPulse 行情看板";
-    history.replaceState(null,"","?symbol="+data.code);
     setStar();
   }
   function setStar(){
@@ -113,7 +108,7 @@
       favorites.unshift(code);
       notify("已加入自选");
     }
-    try {localStorage.setItem("qp.watch.v3",JSON.stringify(favorites));} catch {notify("本次变更仅在本页有效");}
+    try {localStorage.setItem(stockNav.watchKey,JSON.stringify(favorites));} catch {notify("本次变更仅在本页有效");}
     setStar(); drawWatch();
   }
   function sparkline(points,code,change){
@@ -201,6 +196,7 @@
   }
   async function load(query,force=false,save=false) {
     if (!query.trim()) return;
+    requested=query.trim();
     const token=++requestId;
     hideSuggestions();
     adding=false;
@@ -294,7 +290,7 @@
     box.focus();search();
   };
   $("favorite").onclick=()=>{if(current) toggleFavorite(current.code);};
-  $("reload").onclick=()=>load(current?.code||"600519",true);
+  $("reload").onclick=()=>load(current?.code||requested,true);
   $("reset").onclick=()=>chart.reset();
   document.querySelectorAll("[data-days]").forEach(btn=>btn.onclick=()=>{
     period=Number(btn.dataset.days);chart.select(period);
@@ -335,5 +331,5 @@
     link.download=current.symbol+"_"+rows[0].date+"_"+rows.at(-1).date+".csv";
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
   };
-  load(new URLSearchParams(location.search).get("symbol")?.trim()||"600519");
+  load(requested);
 })();

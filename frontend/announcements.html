@@ -10,6 +10,7 @@
   <title>A 股公告采集 · QuantPulse</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%235779fc'/%3E%3Cpath d='M5.5 21h7l4.3-10.8 5.8 19.4 4.8-12.2 2.3 3.6H35' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./notices.css">
+  <script defer src="./navigation.js"></script>
   <script defer src="./notices.js"></script>
 </head>
 <body>
@@ -34,7 +35,7 @@
   </svg>
   <header>
     <div class="wrap header-inner">
-      <a class="brand" href="./" aria-label="QuantPulse 首页">
+      <a class="brand" data-market href="./" aria-label="QuantPulse 首页">
         <svg viewBox="0 0 40 40" aria-hidden="true" class="pulse-mark">
           <defs><linearGradient id="pulse-ink" x1="0" y1="0" x2=".92" y2="1"><stop stop-color="#84d9ff"/><stop offset=".48" stop-color="#578dff"/><stop offset="1" stop-color="#735aff"/></linearGradient></defs>
           <path fill="url(#pulse-ink)" stroke="none" d="M20 1a19 19 0 1 0 10.2 35l8.6 2.3-3.7-7.1A19 19 0 0 0 20 1Z"/>
@@ -42,7 +43,7 @@
         </svg><span>Quant<b>Pulse</b></span>
       </a>
       <nav>
-        <a href="./?symbol=600519" id="market"><svg><use href="#chart"/></svg>行情看板</a>
+        <a href="./" data-market id="market"><svg><use href="#chart"/></svg>行情看板</a>
         <a aria-current="page" href="./announcements.html"><svg><use href="#news"/></svg>公司公告</a>
       </nav>
       <div class="source"><i id="sourceDot"></i><span id="sourceName">巨潮资讯网 · 上市公司公告</span><button id="theme" aria-label="切换浅色模式"><svg><use href="#i-sun"/></svg></button></div>

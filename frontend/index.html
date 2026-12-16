@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./board.css">
   <script defer src="./vendor/echarts.min.js"></script>
   <script defer src="./charts.js"></script>
+  <script defer src="./navigation.js"></script>
   <script defer src="./board.js"></script>
 </head>
 <body>
@@ -42,7 +43,7 @@
 </svg>
 <header class="mast">
   <div class="wrap head">
-    <a class="brand" href="./" aria-label="QuantPulse 首页">
+    <a class="brand" data-market href="./" aria-label="QuantPulse 首页">
       <svg viewBox="0 0 40 40" aria-hidden="true" class="pulse-mark">
           <defs><linearGradient id="pulse-ink" x1="0" y1="0" x2=".92" y2="1"><stop stop-color="#84d9ff"/><stop offset=".48" stop-color="#578dff"/><stop offset="1" stop-color="#735aff"/></linearGradient></defs>
           <path fill="url(#pulse-ink)" stroke="none" d="M20 1a19 19 0 1 0 10.2 35l8.6 2.3-3.7-7.1A19 19 0 0 0 20 1Z"/>
@@ -50,7 +51,7 @@
         </svg><span>Quant<b>Pulse</b></span>
     </a>
     <nav>
-      <a aria-current="page" href="./"><svg><use href="#i-chart"/></svg>行情看板</a>
+      <a aria-current="page" data-market href="./"><svg><use href="#i-chart"/></svg>行情看板</a>
       <a id="notices" href="./announcements.html"><svg><use href="#i-doc"/></svg>公司公告</a>
     </nav>
     <form id="search" role="search">

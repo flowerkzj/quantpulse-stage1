@@ -228,7 +228,7 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
                 "status": "ok",
                 "service": "QuantPulse Financial Time-Series API",
                 "runtime": "Python 3 REST Server",
-                "version": "3.1.0",
+                "version": "3.1.1",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             })
 

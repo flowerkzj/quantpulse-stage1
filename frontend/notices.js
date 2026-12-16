@@ -5,7 +5,7 @@
   const number = n => n.toLocaleString("zh-CN");
   let batch, selected, controller, toastTimer;
   let descending = true;
-  let lastQuery = new URLSearchParams(location.search).get("q") || "600519";
+  let lastQuery = stockNav.query;
 
   function notify(message) {
     clearTimeout(toastTimer);
@@ -108,7 +108,7 @@
     for (const button of $("quick").querySelectorAll("button")) {
       button.classList.toggle("chosen", [button.dataset.q, button.textContent].includes(data.query));
     }
-    $("market").href = "./?symbol=" + (stock && first ? first.code : "600519");
+    stockNav.showAnnouncements(data);
     document.title = $("company").textContent + " · A 股公告采集 · QuantPulse";
     if (!first) {
       showMessage("没有匹配的公告", "请检查股票代码，或换一个更短的标题关键词。");
@@ -148,7 +148,6 @@
         showMessage(response.status === 400 ? "请检查输入" : "采集未完成", data.detail, false, response.status !== 400);
         return;
       }
-      history.replaceState(null, "", "?" + new URLSearchParams({q: data.query}));
       renderBatch(data);
     } catch (error) {
       if (current !== controller) return;
