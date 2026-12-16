@@ -1,6 +1,6 @@
 # QuantPulse · A 股行情与公告看板
 
-北京邮电大学《自然语言处理》课程作业二 · 阶段三 v3.1.1 · 邹俊华
+北京邮电大学《自然语言处理》课程作业二 · 阶段三 v3.2.0 · 邹俊华
 
 输入股票代码或简称，查看真实的 A 股**不复权日线**。Python 后端计算技术指标，前端用 [Apache ECharts](https://echarts.apache.org/handbook/zh/basics/download/) 将 K 线、成交量和 MACD 对齐到同一交易日。点击「公司公告」可查看这只股票在[巨潮资讯网](https://www.cninfo.com.cn/)发布的公告原文和清洗结果。
 
@@ -19,7 +19,8 @@
 1. 输入 `600519`、`300750.SZ`、`SH600519` 或完整股票简称后按 Enter。也可按 `/` 定位搜索框，输入拼音首字母后从候选列表中选择。点击星标可保存自选股，列表仅存在当前浏览器。
 2. 选择近 20、60、120 或 250 个交易日。在「日 K」和「收盘线」之间切换时，当前日期区间和指标选择保持不变。滚轮缩放，拖动平移，双击复位。悬停可查看开高低收和当日指标，也可以聚焦图表后用左右方向键逐日查看。
 3. 默认显示均线和 MACD，点击 BOLL 可叠加布林带。K 线红涨绿跌，以开盘和收盘价比较。顶部涨跌幅按前一交易日收盘价计算。
-4. 右侧将个股与上证指数、深证成指、创业板指按可见区间的相同首尾交易日对比。缺少对应日期时显示短横线。导出按钮下载当前可见区间的 CSV，含价格、成交量和指标。
+4. 「区间对比」将可见首日收盘价设为基准，蓝色实线表示个股累计涨跌幅，虚线表示所选指数。点击上证指数、深证成指或创业板指即可切换虚线，鼠标悬停可查看当天的对比数值。缺少对应交易日期时曲线断开，首日或末日缺失时区间数值显示短横线。
+5. 电脑端点击「收起侧栏」可加宽图表并保留搜索和报价。点击「放大图表」进入全屏图表，按 Esc 退出。手机上自选股和区间对比位于主图下方。导出按钮下载当前可见区间的 CSV，含价格、成交量和指标。
 
 ## 启动与部署
 
@@ -32,7 +33,7 @@ python backend/stdlib_server.py --host 127.0.0.1 --port 8080
 
 打开[本地看板](http://127.0.0.1:8080/)。首次查询需要后端能够访问数据源。Windows 用户也可运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start_local.ps1`。可选 FastAPI 入口与上述服务共用行情、指标和存储逻辑，安装 `backend/requirements.txt` 后运行 `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8080`。
 
-**课程服务器**使用独立目录运行 `bash deploy_linux.sh 13018`。访问 `/api/health` 可核对服务版本为 `3.1.1`。仅开放 SSH 的网络需先转发端口，替换下方示例中的 SSH 端口、用户名和主机名。
+**课程服务器**使用独立目录运行 `bash deploy_linux.sh 13018`。访问 `/api/health` 可核对服务版本为 `3.2.0`。仅开放 SSH 的网络需先转发端口，替换下方示例中的 SSH 端口、用户名和主机名。
 
 ```bash
 ssh -N -p <SSH端口> -L 127.0.0.1:13018:127.0.0.1:13018 <用户名>@<课程服务器>
@@ -66,7 +67,7 @@ ssh -N -p <SSH端口> -L 127.0.0.1:13018:127.0.0.1:13018 <用户名>@<课程服�
 
 在根目录运行 `python -m unittest discover -s tests -v`。7 项离线测试覆盖指标公式、时间窗口、成交量单位、日期去重、参数校验、备用源和历史缓存。课程服务器另以贵州茅台、宁德时代、五粮液、平安银行、比亚迪各 500 条日线复核指标，并确认截取近 20 日后指标和完整序列的最后 20 条一致。
 
-可选的导航测试使用 Node.js 运行 `node --test tests/navigation.test.js`，覆盖首页优先顺序、当前页点击和公告页返回。日常使用无需安装 Node.js。
+可选的前端测试使用 Node.js 运行 `node --test tests/navigation.test.js tests/comparison.test.js`，覆盖首页优先顺序、当前页点击、公告页返回、区间涨跌幅基准和交易日缺失。日常使用无需安装 Node.js。
 
 前端入口为 [index.html](frontend/index.html)，[board.js](frontend/board.js) 处理搜索、自选和对比，[charts.js](frontend/charts.js) 负责图表联动。随项目提供 ECharts 5.6.0 的浏览器文件、[许可证](frontend/vendor/echarts-LICENSE.txt)和[声明](frontend/vendor/echarts-NOTICE.txt)，浏览器无需联网加载图表库。数字使用随前端提供的 Inter 字体，详见 [SIL 开放字体许可证](frontend/vendor/inter-LICENSE.txt)。
 

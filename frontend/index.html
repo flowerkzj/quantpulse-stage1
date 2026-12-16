@@ -8,7 +8,7 @@
   <script src="./theme.js"></script>
   <link rel="preload" href="./vendor/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <title>行情看板 · QuantPulse</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%235779fc'/%3E%3Cpath d='M5.5 21h7l4.3-10.8 5.8 19.4 4.8-12.2 2.3 3.6H35' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 34'%3E%3Cpath fill='%235789ff' d='M1 23 13 3h7L8 23zm8 7L25 3h7L16 30zm12 0 10-17 4 6.4L28 30z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./board.css">
   <script defer src="./vendor/echarts.min.js"></script>
   <script defer src="./charts.js"></script>
@@ -18,14 +18,12 @@
 <body>
 <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 3v6m0 7v5M12 2v3m0 7v7m7-12v5m0 6v4"/><rect x="3" y="9" width="4" height="7" rx=".6"/><rect x="10" y="5" width="4" height="7" rx=".6"/><rect x="17" y="12" width="4" height="6" rx=".6"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M5 5v14a2 2 0 0 1-4 0V8M5 3h17v16a2 2 0 0 1-2 2H3M9 8h9M9 12h9M9 16h5"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10A8.5 8.5 0 0 0 5 6l-2 3m0-6v6h6m-5 5a8.5 8.5 0 0 0 15 4l2-3m0 6v-6h-6"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 7 1-5.05 4.95 1.2 7L12 18l-6.25 3.25 1.2-7L1.9 9.3l7-1Z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M12 8v.1m0 4v5"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></symbol>
-  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 4v16h17M8 16V9m5 7V4m5 12v-5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -35,28 +33,22 @@
   <symbol id="i-line" viewBox="0 0 24 24"><path d="M3 4v16h18M6 15l5-6 4 3 6-8"/></symbol>
   <symbol id="i-date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m-5 3h1m3 0h1"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" stroke-width="2.4"/></symbol>
-  <symbol id="i-bottle" viewBox="0 0 24 24"><path d="M9.5 3h5m-4 0v5l-3.7 3.7A3 3 0 0 0 6 14v5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5a3 3 0 0 0-.8-2.3L13.5 8V3M6 14h12M6 18h12M10.5 6h3"/></symbol>
-  <symbol id="i-power" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7Z"/></symbol>
-  <symbol id="i-car" viewBox="0 0 24 24"><path d="m4 11 2.2-5A2 2 0 0 1 8 5h8a2 2 0 0 1 1.8 1L20 11M3 10l2 1m16-1-2 1M5 18v2m14-2v2M6 14h2m8 0h2"/><rect x="3" y="11" width="18" height="7" rx="2"/></symbol>
-  <symbol id="i-peak" viewBox="0 0 24 24"><path d="m2 19 7-13 5 8 3-5 5 10H2Zm5-9 2 2 2-2M14 14l-3 5"/></symbol>
-  <symbol id="i-bank" viewBox="0 0 24 24"><path d="m2 9 10-6 10 6H2Zm3 3v5m5-5v5m4-5v5m5-5v5M3 20h18"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
 </svg>
 <header class="mast">
   <div class="wrap head">
     <a class="brand" data-market href="./" aria-label="QuantPulse 首页">
-      <svg viewBox="0 0 40 40" aria-hidden="true" class="pulse-mark">
-          <defs><linearGradient id="pulse-ink" x1="0" y1="0" x2=".92" y2="1"><stop stop-color="#84d9ff"/><stop offset=".48" stop-color="#578dff"/><stop offset="1" stop-color="#735aff"/></linearGradient></defs>
-          <path fill="url(#pulse-ink)" stroke="none" d="M20 1a19 19 0 1 0 10.2 35l8.6 2.3-3.7-7.1A19 19 0 0 0 20 1Z"/>
-          <path d="M5.5 21h7l4.3-10.8 5.8 19.4 4.8-12.2 2.3 3.6H35" stroke="white" stroke-width="3.1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-        </svg><span>Quant<b>Pulse</b></span>
+      <svg viewBox="0 0 36 34" aria-hidden="true" class="pulse-mark">
+          <path fill="currentColor" stroke="none" d="M1 23 13 3h7L8 23zm8 7L25 3h7L16 30zm12 0 10-17 4 6.4L28 30z"/>
+        </svg><span>QuantPulse</span>
     </a>
     <nav>
-      <a aria-current="page" data-market href="./"><svg><use href="#i-chart"/></svg>行情看板</a>
-      <a id="notices" href="./announcements.html"><svg><use href="#i-doc"/></svg>公司公告</a>
+      <a aria-current="page" data-market href="./">行情看板</a>
+      <a id="notices" href="./announcements.html">公司公告</a>
     </nav>
     <form id="search" role="search">
       <button aria-label="查询行情"><svg><use href="#i-search"/></svg></button>
-      <input id="symbol" type="search" role="combobox" aria-label="股票代码、简称或拼音首字母" aria-controls="matches" aria-autocomplete="list" aria-expanded="false" placeholder="搜索股票代码 / 简称 / 拼音" autocomplete="off" maxlength="32">
+      <input id="symbol" type="search" role="combobox" aria-label="股票代码、简称或拼音首字母" aria-controls="matches" aria-autocomplete="list" aria-expanded="false" placeholder="搜索代码、简称或拼音" autocomplete="off" maxlength="32">
       <kbd>/</kbd>
       <div id="matches" role="listbox" hidden></div>
     </form>
@@ -67,34 +59,34 @@
   </div>
 </header>
 <main class="wrap">
-  <div id="alert" role="alert" hidden></div>
-  <section class="quote card" id="quote" aria-label="最新交易日行情" hidden>
-    <div class="security">
-      <div id="emblem"></div>
-      <div class="security-text">
-        <div class="security-title"><h1 id="name"></h1><button class="icon" id="favorite" aria-label="加入自选"><svg><use href="#i-star"/></svg></button></div>
-        <div class="security-meta"><span id="code"></span><span id="exchange"></span></div>
-      </div>
-    </div>
-    <div class="latest" id="latest">
-      <strong id="price"></strong>
-      <div class="moves"><span class="move-rate"><svg aria-hidden="true"><use href="#i-arrow"/></svg><span id="pct"></span></span><span id="delta"></span></div>
-    </div>
-    <dl id="metrics">
-      <div><dt>今开</dt><dd id="open"></dd></div>
-      <div><dt>昨收</dt><dd id="prev"></dd></div>
-      <div><dt>成交量</dt><dd id="volume"></dd></div>
-      <div><dt>振幅</dt><dd id="amplitude"></dd></div>
-    </dl>
-    <div class="day-range" id="dayRange" aria-label="收盘价在当日价格区间的位置">
-      <div><span>最低</span><span>最高</span></div>
-      <div class="meter"><i></i></div>
-      <div><b id="low"></b><b id="high"></b></div>
-    </div>
-  </section>
   <div class="workspace">
-    <section id="panel" class="card" aria-label="日线技术图表">
+    <div id="alert" role="alert" hidden></div>
+    <section class="quote" id="quote" aria-label="最新交易日行情" hidden>
+      <div class="security">
+        <div class="security-text">
+          <div class="security-title"><h1 id="name"></h1><button class="icon" id="favorite" aria-label="加入自选"><svg><use href="#i-star"/></svg></button></div>
+          <div class="security-meta"><span id="code"></span><span id="exchange"></span></div>
+        </div>
+      </div>
+      <div class="latest" id="latest">
+        <strong id="price"></strong>
+        <div class="moves"><span class="move-rate"><svg aria-hidden="true"><use href="#i-arrow"/></svg><span id="pct"></span></span><span id="delta"></span></div>
+      </div>
+      <dl id="metrics">
+        <div><dt>今开</dt><dd id="open"></dd></div>
+        <div><dt>昨收</dt><dd id="prev"></dd></div>
+        <div><dt>成交量</dt><dd id="volume"></dd></div>
+        <div><dt>振幅</dt><dd id="amplitude"></dd></div>
+      </dl>
+      <div class="day-range" id="dayRange" aria-label="收盘价在当日价格区间的位置">
+        <div><span>最低</span><span>最高</span></div>
+        <div class="meter"><i></i></div>
+        <div><b id="low"></b><b id="high"></b></div>
+      </div>
+    </section>
+    <section id="panel" aria-label="日线技术图表">
       <div class="tools">
+        <strong id="focusName"></strong>
         <div class="views" role="group" aria-label="图表类型">
           <button data-view="candles" aria-pressed="true" title="显示日 K 线"><svg><use href="#i-chart"/></svg>日 K</button>
           <button data-view="line" aria-pressed="false" title="显示每日收盘价走势"><svg><use href="#i-line"/></svg>收盘线</button>
@@ -103,7 +95,7 @@
           <button data-days="20">20日</button><button data-days="60" aria-pressed="true">60日</button>
           <button data-days="120">120日</button><button data-days="250">250日</button>
         </div>
-        <div class="options" aria-label="指标显示">
+        <div class="options" role="group" aria-label="指标显示">
           <button data-layer="ma" aria-pressed="true" title="移动平均线">MA</button>
           <button data-layer="boll" aria-pressed="false" title="布林带">BOLL</button>
           <button data-layer="macd" aria-pressed="true" title="MACD 副图">MACD</button>
@@ -111,6 +103,7 @@
         <div class="actions">
           <button class="icon" id="reset" title="复位图表" aria-label="复位图表"><svg><use href="#i-reset"/></svg></button>
           <button class="icon" id="csv" title="导出当前区间 CSV" aria-label="导出当前区间 CSV"><svg><use href="#i-download"/></svg></button>
+          <button class="icon" id="sideToggle" title="收起侧栏" aria-label="收起侧栏" aria-expanded="true" aria-controls="sidebar"><svg><use href="#i-side"/></svg></button>
           <button class="icon" id="expand" title="放大图表" aria-label="放大图表"><svg><use href="#i-expand"/></svg></button>
         </div>
       </div>
@@ -128,30 +121,33 @@
         <button id="reload" title="重新获取行情" aria-label="重新获取行情"><svg><use href="#i-refresh"/></svg><span>刷新</span></button>
       </div>
     </section>
-    <aside>
-      <section class="card watch">
-        <div class="section-head">
-          <h2><svg><use href="#i-star"/></svg>我的自选<span id="count"></span></h2>
-          <button id="add" class="icon" title="搜索并加入自选" aria-label="搜索并加入自选"><svg><use href="#i-plus"/></svg><span>添加</span></button>
-        </div>
-        <div id="watchList" aria-label="自选股列表"></div>
-      </section>
-      <section class="card compare">
-        <div class="section-head">
-          <h2><svg><use href="#i-bars"/></svg>区间涨跌幅</h2>
-          <small id="range"></small>
-        </div>
-        <div id="bench"></div>
-      </section>
-    </aside>
   </div>
+  <aside id="sidebar" aria-label="自选与对比">
+    <section class="watch">
+      <div class="section-head">
+        <h2>我的自选<span id="count"></span></h2>
+        <button id="add" title="搜索并加入自选" aria-label="搜索并加入自选"><svg><use href="#i-plus"/></svg>添加</button>
+      </div>
+      <div class="watch-head" aria-hidden="true"><span>名称 / 代码</span><span>20 日走势</span><span>最新价</span><span>涨跌幅</span></div>
+      <div id="watchList" aria-label="自选股列表"></div>
+    </section>
+    <section class="compare">
+      <div class="section-head">
+        <h2>区间对比</h2>
+        <small id="range"></small>
+      </div>
+      <div id="relative" role="img" aria-label="个股与指数的区间涨跌幅对比"></div>
+      <div id="bench" role="group" aria-label="区间涨跌幅，点击指数切换对比曲线"></div>
+    </section>
+  </aside>
 </main>
 <dialog id="guide">
   <div class="section-head"><h2>图表与指标说明</h2><button class="icon" id="closeHelp" aria-label="关闭说明"><svg><use href="#i-x"/></svg></button></div>
   <div class="guide-text">
     <p>输入股票代码或简称，按 Enter 查询。按 / 快速搜索。星标用于添加或移除自选，列表保存在当前浏览器。</p>
     <p>日 K 展示开盘、收盘、最高和最低价，收盘线只连接每日收盘价。滚轮缩放，拖动平移，双击复位。切换视图会保留当前日期范围和指标。</p>
-    <p>红色表示收盘高于开盘，绿色表示收盘低于开盘。顶部涨跌幅按前一交易日收盘价计算。顶部横线标记当日价格区间，圆点代表收盘价。区间对比按可见首尾日期的收盘价计算。</p>
+    <p>红色表示收盘高于开盘，绿色表示收盘低于开盘。顶部涨跌幅按前一交易日收盘价计算。顶部横线标记当日价格区间，圆点代表收盘价。</p>
+    <p><b>区间对比</b>　以图表可见首日的收盘价为基准，实线表示个股，虚线表示选中的指数。点击指数名称可切换对比对象。日期无法对齐时留空。</p>
     <p><b>MA</b>　5、10、20、60 日收盘均线。<b>BOLL</b>　20 日均线及其上、下两倍总体标准差。按指标按钮可叠加或隐藏。</p>
     <p><b>成交量</b>　按手显示，1 手按 100 股折算。金色菱形表示当日成交量至少为此前 5 日均量的 2 倍。</p>
     <p><b>MACD</b>　DIF 为 EMA12 减 EMA26，DEA 为 DIF 的 9 日 EMA，柱高为 2 × (DIF − DEA)。</p>

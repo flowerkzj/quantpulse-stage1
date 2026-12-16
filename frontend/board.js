@@ -27,26 +27,6 @@
     if (value!=null) el.textContent=value;
     return el;
   };
-  // Local pictograms identify familiar securities. Others use their first character.
-  const icons = {
-    "600519":"bottle","000858":"bottle","000568":"bottle","300750":"power",
-    "002594":"car","601899":"peak","000001":"bank","600036":"bank","601398":"bank",
-    "601288":"bank","601939":"bank","601988":"bank"
-  };
-  function emblem(code,name) {
-    const kind=icons[code], badge=make("span","badge");
-    badge.setAttribute("aria-hidden","true");
-    badge.dataset.kind=kind || "initial";
-    if (kind) {
-      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
-      const use=document.createElementNS(svg.namespaceURI,"use");
-      use.setAttribute("href","#i-"+kind);
-      svg.append(use);badge.append(svg);
-    } else {
-      badge.textContent=(name.replace(/^[*＊]?(?:ST|N|C)(?=[\u3400-\u9fff])/i,"")||name)[0];
-    }
-    return badge;
-  }
   function notify(text) {
     clearTimeout(toastTimer);
     put("toast",text); $("toast").hidden=false;
@@ -65,14 +45,13 @@
     const row=data.last;
     $("quote").hidden=false;
     put("name",data.name);put("code",data.symbol);put("exchange",data.exchange);
-    $("emblem").replaceChildren(emblem(data.code,data.name));
+    put("focusName",data.name+" · "+data.symbol);
     $("dayRange").style.setProperty("--position",(row.high===row.low ? 50 : 100*(row.close-row.low)/(row.high-row.low))+"%");
     $("dayRange").title="日内最低 "+price(row.low)+" · 收盘 "+price(row.close)+" · 最高 "+price(row.high);
     put("price",price(row.close));put("delta",signed(row.change));put("pct",percent(row.pct));
     $("latest").className="latest "+tone(row.change);
     for (const id of ["open","high","low"]) {
       put(id,price(row[id]));
-      $(id).className=tone(row.prevClose ? row[id]-row.prevClose : 0);
     }
     put("prev",price(row.prevClose));
     put("volume",(data.volumeEstimated?"≈":"")+(row.volume>=1000000?fixed(row.volume/1000000)+"万手":fixed(row.volume/100)+"手"));
@@ -124,9 +103,9 @@
     const tipX=vals.length===1?2:88,tipY=max===min?18:31-26*(vals[vals.length-1]-min)/(max-min);
     const id="fade"+code;
     svg.innerHTML='<defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1">'+
-      '<stop offset="0%" stop-color="currentColor" stop-opacity=".30"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+
-      '<path d="'+path+' L88 36 L2 36 Z" fill="url(#'+id+')"/><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.75" vector-effect="non-scaling-stroke"/>'+
-      '<circle cx="'+tipX+'" cy="'+tipY+'" r="2.1" fill="currentColor"/>';
+      '<stop offset="0%" stop-color="currentColor" stop-opacity=".15"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+
+      '<path d="'+path+' L88 36 L2 36 Z" fill="url(#'+id+')"/><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.45" vector-effect="non-scaling-stroke"/>'+
+      '<circle cx="'+tipX+'" cy="'+tipY+'" r="1.8" fill="currentColor"/>';
     return svg;
   }
   function drawWatch() {
@@ -141,41 +120,53 @@
       if (code===current?.code) btn.setAttribute("aria-current","true");
       const label=make("span","label");
       label.append(make("b","",data?.name||code),make("small","",data?data.symbol:pending.has(code)?"加载中…":"点击重试"));
-      if (data) btn.append(emblem(data.code,data.name));
       btn.append(label);
       if (data) {
         const last=data.last;
         btn.title=last.date+" · "+data.source+" · 近 20 日收盘走势"+(data.state==="stale"?" · 历史缓存":"");
-        const quoteLabel=make("span","watch-price");
-        quoteLabel.append(make("b","",price(last.close)),make("small",tone(last.pct),percent(last.pct)));
-        btn.append(sparkline(data.series,code,last.pct),quoteLabel);
+        btn.append(sparkline(data.series,code,last.pct),make("span","watch-price",price(last.close)),
+          make("span","watch-change "+tone(last.pct),percent(last.pct)));
         if (data.state==="stale") label.lastChild.textContent+=" · 旧";
       }
-      btn.onclick=()=>load(code);
+      btn.onclick=()=>{
+        load(code);
+        if (window.matchMedia("(max-width:980px)").matches) window.scrollTo(0,0);
+      };
       return btn;
     }));
   }
+  const relative=createReturnChart($("relative"));
+  let selectedIndex="sh000001";
+  // Reuse the buttons on zoom and data refresh so keyboard focus stays in place.
+  const peers=["stock",...Object.keys(benchmarks)].map(id=>{
+    const el=make(id==="stock"?"div":"button","peer");
+    const label=make("span"),value=make("strong");
+    if (id!=="stock") el.onclick=()=>{selectedIndex=id;compare();};
+    el.append(label,value);
+    $("bench").append(el);
+    return {id,el,label,value};
+  });
   function compare() {
     if (!current) return;
-    const a=current.series[visibleStart],b=current.series[visibleEnd];
+    const rows=current.series.slice(visibleStart,visibleEnd+1);
+    const a=rows[0],b=rows.at(-1);
     if (!a||!b) return;
     put("range",a.date.slice(5).replace("-","/")+" – "+b.date.slice(5).replace("-","/"));
     $("range").title=a.date+" 至 "+b.date+" · 首尾收盘价变化";
-    const rows=[[current.name,100*(b.close/a.close-1)]];
-    for (const [id,name] of Object.entries(benchmarks)){
-      const series=indexData.get(id);
-      const first=series?.get(a.date),last=series?.get(b.date);
-      rows.push([name,first&&last?100*(last/first-1):null]);
+    const lines={};
+    for (const {id,el,label,value} of peers) {
+      const stock=id==="stock";
+      const name=stock?current.name:benchmarks[id];
+      const values=stock?rows.map(row=>row.close):rows.map(row=>indexData.get(id)?.get(row.date));
+      lines[id]=intervalReturns(values);
+      const pct=lines[id].at(-1);
+      value.textContent=percent(pct);
+      value.className=tone(pct);
+      label.textContent=name;
+      if (!stock) el.setAttribute("aria-pressed",String(id===selectedIndex));
+      el.title=pct==null?"该区间缺少可对齐的收盘价":stock?name+" · "+$("range").title:"点击与"+name+"对比";
     }
-    const max=Math.max(.01,...rows.map(([,v])=>Math.abs(v||0)));
-    $("bench").replaceChildren(...rows.map(([name,pct])=>{
-      const item=make("div","peer"),track=make("div","track"),bar=make("i",tone(pct));
-      const size=Math.abs(pct||0)*50/max;
-      bar.style.width=size+"%";bar.style.left=(pct<0?50-size:50)+"%";
-      track.append(bar);item.append(make("span","",name),track,make("strong",tone(pct),percent(pct)));
-      item.title=pct==null?"该区间缺少可对齐的收盘价":name+" · "+$("range").title;
-      return item;
-    }));
+    relative(rows.map(row=>row.date), current.name, lines.stock, benchmarks[selectedIndex], lines[selectedIndex]);
   }
   async function side(force=false){
     const todo=[...Object.keys(benchmarks),...favorites.filter(code=>code!==current?.code)];
@@ -237,7 +228,7 @@
     clearTimeout(searchTimer); searchId++; active=-1;
     menu.hidden=true;menu.replaceChildren();
     box.setAttribute("aria-expanded","false");box.removeAttribute("aria-activedescendant");
-    box.placeholder="搜索股票代码 / 简称 / 拼音";
+    box.placeholder="搜索代码、简称或拼音";
   }
   function search() {
     const id=++searchId;
@@ -287,7 +278,7 @@
   });
   $("add").onclick=()=>{
     adding=true;box.value="";box.placeholder="搜索并加入自选";
-    box.focus();search();
+    box.scrollIntoView({block:"nearest"});box.focus();search();
   };
   $("favorite").onclick=()=>{if(current) toggleFavorite(current.code);};
   $("reload").onclick=()=>load(current?.code||requested,true);
@@ -304,6 +295,13 @@
     chart.setView(btn.dataset.view);
   });
   document.addEventListener("quantpulse:theme",chart.applyPalette);
+  $("sideToggle").onclick=()=>{
+    const collapsed=document.body.classList.toggle("wide");
+    const button=$("sideToggle");
+    button.setAttribute("aria-expanded",String(!collapsed));
+    button.title=collapsed?"展开侧栏":"收起侧栏";
+    button.setAttribute("aria-label",button.title);
+  };
   $("expand").onclick=()=>{
     const big=document.body.classList.toggle("big");
     $("expand").querySelector("use").setAttribute("href",big?"#i-shrink":"#i-expand");

@@ -20,7 +20,7 @@ function createDailyChart(onRange) {
   let rows = [], dates = [], start = 0, end = 0, cursor = -1, initialDays = 60;
   let volScale = 100, volUnit = "手";
   const pen = (label, value, ink, dot = false) =>
-    '<span class="' + (dot ? 'dot' : '') + '" style="color:' + ink + '">' + label + ' ' + value + '</span>';
+    '<span class="' + (dot ? 'dot' : '') + '" style="color:' + ink + '">' + (label ? '<em>'+label+'</em>' : '') + value + '</span>';
   function legends(i) {
     if (!rows[i] || cursor === i) return;
     cursor = i;
@@ -75,33 +75,35 @@ function createDailyChart(onRange) {
   function render() {
     if (!rows.length || !host.clientWidth) return;
     const w=host.clientWidth, h=host.clientHeight;
-    const small=w<610, narrow=w<440, showMacd=opts.macd;
-    const inset=parseFloat(getComputedStyle(host).getPropertyValue("--inset"));
-    const unit=small?96:114;
-    const labels=(opts.ma?4:0)+(opts.boll?(opts.ma?2:3):0)+(lineMode?1:0);
-    const maxLines=Math.ceil(labels / (w<420 ? 2 : Math.max(1,Math.floor((w-inset-4)/unit))));
-    const top=37+Math.max(0,maxLines-1)*18;
-    const gap=narrow ? 43 : 34;
-    const available=Math.max(138,h-top-gap*(showMacd?2:1)-58);
-    const priceH=Math.round(available*(showMacd?0.60:0.77)), volH=Math.round(available*(showMacd?0.175:0.23));
+    const small=w<610, showMacd=opts.macd;
+    const inset=parseFloat(getComputedStyle($("maLegend")).left);
+    $("macdLegend").hidden=!showMacd;
+    // Let actual line wrapping decide the legend height, including the mobile layout.
+    cursor=-1;
+    legends(end);
+    const top=$("maLegend").offsetHeight+16;
+    const gap=$("volLegend").offsetHeight+11;
+    const macdGap=showMacd ? $("macdLegend").offsetHeight+11 : 0;
+    const available=Math.max(120,h-top-gap-macdGap-47);
+    const priceH=Math.round(available*(showMacd?0.67:0.81)), volH=Math.round(available*(showMacd?0.15:0.19));
     $("plot").classList.toggle("compact",priceH<223);
     const bottom1=top+priceH, bottom2=bottom1+gap+volH;
-    const left=small?11:inset, right=small?57:76;
+    const left=Math.max(18,inset), right=small?59:74;
     plotWidth=w-left-right;
     const grid=[{top,height:priceH,left,right},{top:bottom1+gap,height:volH,left,right}];
-    if (showMacd) grid.push({top:bottom2+gap,height:available-priceH-volH,left,right});
-    $("maLegend").style.top="9px";
-    $("volLegend").style.top=bottom1+8+"px";
-    $("macdLegend").style.top=bottom2+8+"px";
-    $("macdLegend").hidden=!showMacd;
+    if (showMacd) grid.push({top:bottom2+macdGap,height:available-priceH-volH,left,right});
+    $("maLegend").style.top="8px";
+    $("volLegend").style.top=bottom1+6+"px";
+    $("macdLegend").style.top=bottom2+6+"px";
     const indices=grid.map((_,i)=>i);
-    const tickGap=Math.max(1,Math.ceil((end-start+1)*68/Math.max(1,w-left-right)));
+    const tickGap=Math.max(1,Math.ceil((end-start+1)*86/Math.max(1,w-left-right)));
     const xAxis=indices.map(i=>({
       type:"category",gridIndex:i,data:dates,boundaryGap:true,axisTick:{show:false},
+      splitLine:{show:true,interval:tickGap-1,lineStyle:{color:GRID,opacity:0.52}},
       axisLine:{show:true,onZero:false,lineStyle:{color:GRID}},
-      axisLabel:{show:i===indices.length-1,margin:9,color:MID,hideOverlap:true,fontFamily:font,fontSize:small?10:11,interval:tickGap-1,
+      axisLabel:{show:i===indices.length-1,margin:6,color:MID,hideOverlap:true,fontFamily:font,fontSize:small?10:11,interval:tickGap-1,
         formatter:s=>s.slice(5).replace("-","/")},
-      axisPointer:{show:true,label:{show:i===indices.length-1,margin:4,backgroundColor:"#435780",color:"#fff",fontFamily:font},
+      axisPointer:{show:true,label:{show:i===indices.length-1,margin:4,backgroundColor:"#475569",color:"#fff",fontFamily:font},
         lineStyle:{color:MID,type:"dashed",width:1},snap:true}
     }));
     // Keep a clear band around the right-hand price tag as zoom changes.
@@ -113,20 +115,20 @@ function createDailyChart(onRange) {
     };
     const priceTick=v=>Math.abs(v-rows[end].close)<priceClearance ? "" : v.toFixed(2);
     const yAxis=indices.map(i=>({
-      type:"value",gridIndex:i,scale:true,position:"right",splitNumber:i===0?5:2,
+      type:"value",gridIndex:i,scale:true,position:"right",splitNumber:i===0?Math.max(4,Math.floor(priceH/54)):2,
       min:i===0 ? priceMinimum : i===1 ? 0 : ({min})=>Math.min(0,min),
       max:i===0 ? ({min,max})=>max+Math.max(0.02,(max-min)*0.13) : i===1 ? ({max})=>max*1.2 : ({max})=>Math.max(0,max),
       axisTick:{show:false},axisLine:{show:false},axisLabel:{margin:9,fontFamily:font,fontSize:small?10:11,color:MID,hideOverlap:true,
         showMaxLabel:false,showMinLabel:i===1,
         formatter:v=>i===0 ? priceTick(v) : Number(v.toFixed(2)).toString()},
       splitLine:{show:true,lineStyle:{color:GRID,width:1,type:"solid",opacity:0.75}},
-      axisPointer:{label:{show:true,backgroundColor:"#435780",color:"#fff",fontFamily:font,precision:2}}
+      axisPointer:{label:{show:true,backgroundColor:"#475569",color:"#fff",fontFamily:font,precision:2}}
     }));
     const series=[];
     function line(label,field,axis,ink,divisor=1,dashed=false) {
       series.push({name:label,type:"line",xAxisIndex:axis,yAxisIndex:axis,silent:true,
         showSymbol:false,smooth:false,connectNulls:false,clip:true,z:4,
-        lineStyle:{width:axis===0?1.6:1.4,color:ink,type:dashed?"dashed":"solid"},
+        lineStyle:{width:axis===0?1.35:1.2,color:ink,opacity:.94,type:dashed?"dashed":"solid"},
         itemStyle:{color:ink},data:rows.map(x=>x[field]==null?null:x[field]/divisor)});
     }
     const current=rows[end], priceInk=lineMode?trend:color(current.close-current.open);
@@ -139,19 +141,19 @@ function createDailyChart(onRange) {
       ])},
       data:rows.map(r=>r.close)
     } : {
-      type:"candlestick",name:"日 K",barMaxWidth:23,
+      type:"candlestick",name:"日 K",barWidth:"62%",barMaxWidth:23,
       itemStyle:{color:UP,color0:DOWN,borderColor:UP,borderColor0:DOWN,borderColorDoji:MID},
       data:rows.map(r=>[r.open,r.close,r.low,r.high])
     };
     series.push({...mainSeries,xAxisIndex:0,yAxisIndex:0,emphasis:{disabled:true},
       markPoint:{silent:true,symbol:"circle",symbolSize:4,itemStyle:{color:muted},
-        label:{color:muted,fontSize:10.5,fontFamily:font,formatter:p=>fixed(Number(p.value)),distance:3},
+        label:{color:muted,fontSize:11,fontFamily:font,formatter:p=>fixed(Number(p.value)),distance:3},
         data:extremes()},
       markLine:{silent:true,symbol:"none",data:[{yAxis:current.close}],
         label:{position:"end",formatter:fixed(current.close),backgroundColor:priceInk,
           color:lineMode||document.documentElement.dataset.theme==="light"?"#fff":"#061425",fontFamily:font,
-          fontSize:small?10:11,fontWeight:680,borderRadius:4,padding:[4,small?3:6],distance:4},
-        lineStyle:{color:priceInk,width:1,type:"dashed",opacity:0.96}}
+          fontSize:small?10:11,fontWeight:630,opacity:1,borderRadius:3,padding:[4,small?3:6],distance:4},
+        lineStyle:{color:priceInk,width:1,type:[3,4],opacity:1}}
     });
     if (opts.ma) [5,10,20,60].forEach((n,j)=>line("MA"+n,"ma"+n,0,[yellow,cyan,violet,pink][j]));
     if (opts.boll) {
@@ -163,14 +165,14 @@ function createDailyChart(onRange) {
       type:"bar",name:label,xAxisIndex:axis,yAxisIndex:axis,barWidth:"61%",barMaxWidth:23,
       data:rows.map(r=>({value:select(r),itemStyle:{color:ink(r),opacity,borderRadius:axis===1?[1.5,1.5,0,0]:0}})),emphasis:{disabled:true}
     });
-    series.push(bars("成交量",1,r=>r.volume/volScale,r=>color(r.close-r.open),0.82));
+    series.push(bars("成交量",1,r=>r.volume/volScale,r=>color(r.close-r.open),0.67));
     series.push({name:"异常放量",type:"scatter",symbol:"diamond",symbolSize:7,symbolOffset:[0,-6],
       itemStyle:{color:yellow,opacity:1},silent:true,xAxisIndex:1,yAxisIndex:1,z:5,
       data:rows.map(r=>r.volumeSpike ? r.volume/volScale : null)});
     line("量 MA5","volMa5",1,yellow,volScale);
     line("量 MA10","volMa10",1,cyan,volScale);
     if (showMacd) {
-      series.push(bars("MACD",2,r=>r.macd,r=>color(r.macd),0.86));
+      series.push(bars("MACD",2,r=>r.macd,r=>color(r.macd),0.76));
       line("DIF","dif",2,yellow);
       line("DEA","dea",2,cyan);
     }
@@ -184,15 +186,13 @@ function createDailyChart(onRange) {
         axisPointer:{type:"cross",crossStyle:{color:MID,type:"dashed"}}},
       axisPointer:{link:[{xAxisIndex:"all"}]},
       dataZoom:[{...zoom,type:"inside",zoomOnMouseWheel:true,moveOnMouseMove:true,preventDefaultMouseMove:true},
-        {...zoom,type:"slider",left,right,bottom:9,height:21,showDetail:false,brushSelect:false,
-          showDataShadow:true,borderColor:edge,backgroundColor:well,borderRadius:5,
+        {...zoom,type:"slider",left,right,bottom:6,height:15,showDetail:false,brushSelect:false,
+          showDataShadow:true,borderColor:"transparent",backgroundColor:well,borderRadius:2,
           fillerColor:echarts.color.modifyAlpha(trend,.18),moveHandleSize:0,handleSize:"98%",
           handleStyle:{color:trend,borderColor:trend},emphasis:{handleStyle:{color:active}},
           dataBackground:{lineStyle:{color:MID,opacity:.7},areaStyle:{color:MID,opacity:.13}},
           selectedDataBackground:{lineStyle:{color:trend},areaStyle:{color:trend,opacity:.18}}}]
     },{notMerge:true});
-    cursor=-1;
-    legends(end);
     onRange(start,end);
   }
   let pointer=null, syncTip;
@@ -257,5 +257,50 @@ function createDailyChart(onRange) {
     applyPalette() {palette();render();},
     select, reset:()=>select(initialDays), toggle(name) {opts[name]=!opts[name];render();return opts[name];},
     visible:()=>rows.slice(start,end+1)
+  };
+}
+
+// All series share the stock's visible trading dates. A missing first close
+// cannot be replaced with the next available day without shifting the baseline.
+function intervalReturns(closes) {
+  const first=closes[0];
+  return closes.map(value=>first>0 && value>0 ? 100*(value/first-1) : null);
+}
+
+function createReturnChart(host) {
+  const chart=echarts.init(host,null,{renderer:"canvas"});
+  const style=getComputedStyle(host);
+  const css=key=>style.getPropertyValue("--"+key).trim();
+  const format=v=>v==null || v==="-" ? "—" : (v>0?"+":"")+Number(v).toFixed(2)+"%";
+  new ResizeObserver(()=>{
+    if (host.clientWidth && host.clientHeight) chart.resize();
+  }).observe(host);
+
+  return function render(dates,name,stock,benchmark,index) {
+    const blue=css("trend"), gray=css("muted"), rule=css("rule");
+    const line={type:"line",showSymbol:dates.length===1,symbol:"circle",symbolSize:5,connectNulls:false};
+    host.setAttribute("aria-label",name+"与"+benchmark+"的区间涨跌幅对比，实线为个股，虚线为指数");
+    chart.setOption({
+      animation:false,textStyle:{fontFamily:"Inter, Microsoft YaHei, sans-serif"},
+      grid:{top:10,right:5,bottom:10,left:42},
+      xAxis:{type:"category",data:dates,boundaryGap:false,show:false},
+      yAxis:{
+        type:"value",splitNumber:3,axisLabel:{color:css("axis"),fontSize:10.5,margin:7,hideOverlap:true,
+          formatter:v=>Number(v.toFixed(2))+"%"},
+        splitLine:{lineStyle:{color:rule,type:"dashed"}}
+      },
+      tooltip:{trigger:"axis",confine:true,renderMode:"richText",transitionDuration:0,
+        backgroundColor:css("card"),borderColor:css("edge"),padding:[5,8],
+        textStyle:{fontSize:11,color:css("ink")},axisPointer:{type:"line",lineStyle:{color:gray,type:"dashed"}},
+        valueFormatter:format},
+      series:[
+        {...line,name,data:stock,color:blue,lineStyle:{width:1.9,color:blue},
+          areaStyle:{origin:"start",color:new echarts.graphic.LinearGradient(0,0,0,1,[
+            {offset:0,color:echarts.color.modifyAlpha(blue,.28)},
+            {offset:1,color:echarts.color.modifyAlpha(blue,.01)}
+          ])}},
+        {...line,name:benchmark,data:index,color:gray,lineStyle:{width:1.5,type:"dashed",color:gray}}
+      ]
+    },{notMerge:true});
   };
 }
