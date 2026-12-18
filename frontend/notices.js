@@ -39,6 +39,18 @@
     put("date", item.published);
     put("category", item.category);
     $("sourceLink").href = item.url;
+    const unavailable = Boolean(item.text_unavailable);
+    $("unavailable").hidden = !unavailable;
+    $("reader").querySelector(".comparison").hidden = unavailable;
+    $("reader").querySelector("footer").hidden = unavailable;
+    $("save").disabled = unavailable;
+    if (unavailable) {
+      put("raw", "");
+      put("cleaned", "");
+      put("excerpt", "仅原公告可用");
+      $("excerpt").classList.add("partial");
+      return;
+    }
     put("excerpt", item.complete ? "PDF 共 " + item.pages + " 页" :
       "节选前 " + item.stats.pages_read + " 页 / 共 " + item.pages + " 页");
     $("excerpt").classList.toggle("partial", !item.complete);
@@ -50,7 +62,7 @@
     put("joins", number(s.lines_joined));
     put("width", number(s.width_normalized));
     for (const field of ["raw", "cleaned"]) {
-      put(field, item[field]);
+      put(field, item[field].replace(/\f/g, "\n\n"));
       $(field).scrollTop = 0;
     }
   }
@@ -68,6 +80,7 @@
       date.textContent = item.published;
       const category = document.createElement("span");
       category.textContent = batch.mode === "stock" ? item.category : item.name + " " + item.code;
+      if (item.text_unavailable) category.textContent += " · 仅原件";
       label.append(date, category);
       const title = document.createElement("span");
       title.className = "item-title";
@@ -153,7 +166,7 @@
       if (current !== controller) return;
       $("sourceDot").className = "warn";
       showMessage(error.name === "AbortError" ? "采集超时" : "暂时无法读取公告",
-        "请确认已连接阶段二服务，然后重试。", false, true);
+        "请确认已连接课程服务器，然后重试。", false, true);
     } finally {
       clearTimeout(timeout);
       if (current === controller) $("submit").disabled = false;

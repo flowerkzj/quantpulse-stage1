@@ -25,10 +25,10 @@ if (-not (Test-Path -LiteralPath $python)) {
     }
     if ($LASTEXITCODE -ne 0) { throw 'Failed to create the virtual environment.' }
 }
-& $python -c "from importlib.util import find_spec; import sys; sys.exit(0 if find_spec('pypdf') else 1)"
+& $python -c "from importlib.util import find_spec; import sys; sys.exit(0 if find_spec('pypdf') and find_spec('pypdfium2') else 1)"
 if ($LASTEXITCODE -ne 0) {
-    & $python -m pip install 'pypdf>=6.6,<7'
-    if ($LASTEXITCODE -ne 0) { throw 'Could not install pypdf.' }
+    & $python -m pip install 'pypdf>=6.6,<7' 'pypdfium2>=5.13,<6'
+    if ($LASTEXITCODE -ne 0) { throw 'Could not install PDF dependencies.' }
 }
 Write-Host "QuantPulse Stage 3: http://127.0.0.1:$Port/ (Ctrl+C to stop)"
 & $python (Join-Path $PSScriptRoot 'backend\stdlib_server.py') --host 127.0.0.1 --port $Port

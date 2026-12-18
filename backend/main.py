@@ -9,7 +9,7 @@ if __package__:
 else:
     from stdlib_server import FRONTEND_DIR, announcements, quote, suggestions, CATALOG, build_stock_payload
 
-app = FastAPI(title="QuantPulse Financial Time-Series API", version="3.2.0")
+app = FastAPI(title="QuantPulse Financial Time-Series API", version="3.2.1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 
 

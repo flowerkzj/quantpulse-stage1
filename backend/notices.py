@@ -19,6 +19,11 @@ import unicodedata
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+if __package__:
+    from .pdf_reader import garbled
+else:
+    from pdf_reader import garbled
+
 
 SITE = "https://www.cninfo.com.cn"
 LIST_API = SITE + "/new/hisAnnouncement/query"
@@ -47,40 +52,46 @@ def clean_text(raw):
     """保留数值、标点和段落，保守地合并疑似 PDF 版面导致的中文硬换行。"""
     text = re.sub(r"<br\s*/?>|</(?:p|div|tr)>", "\n", raw, flags=re.I)
     text = html.unescape(re.sub(r"</?[a-zA-Z][^<>\n]{0,500}>", "", text))
-    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\ufeff]", "", text)
+    # Keep form feeds until after the page-level cleanup.
+    text = re.sub(r"[\x00-\x08\x0b\x0e-\x1f\x7f\u200b-\u200f\ufeff]", "", text)
     width = sum(ord(ch) in _width for ch in text)
     # PDF 中的 Wingdings 项目符号常被编码成私用区的 U+F06C。
     text = text.translate(_width).replace("\uf06c", "•")
-    lines = []
+    result = []
+    empty = joins = spaces = 0
     for idx, page in enumerate(text.split("\f"), start=1):
+        prev = ""
+        gap = 0
         block = page.splitlines()
         nonempty = [i for i, line in enumerate(block) if line.strip()]
         if nonempty:
             for i in {nonempty[0], nonempty[-1]}:
                 if re.fullmatch(rf"[-—\s]*{idx}[-—\s]*", block[i]):
                     block[i] = ""
-        lines.extend(block)
-    result = []
-    empty = joins = spaces = gap = 0
-    prev = ""
-    for line in lines:
-        compact = " ".join(line.split())
-        spaces += len(line) - len(compact)
-        if not compact:
-            empty += 1
-            gap += 1
-            continue
-        # 版式提取常在相邻两行之间留一空行。避免拼接表格中的数字或新标题。
-        if (gap <= 1 and len(prev) >= 24 and re.search(r"[\u3400-\u9fff，、（]$", prev)
-                and re.match(r"^[\u3400-\u9fff，。；）]", compact)
-                and not _heading.match(compact) and not prev.endswith(("公司", "公告"))
-                and compact.count(" ") < 5 and prev.count(" ") < 5):
-            result[-1] += compact
-            joins += 1
-        else:
-            result.append(compact)
-        prev = compact
-        gap = 0
+            for i in nonempty[:2] + nonempty[-2:]:
+                if re.fullmatch(rf"第\s*{idx}\s*[页頁]\s*共\s*\d+\s*[页頁](?:\s*v\s*[\d.]+)?",
+                                block[i].strip(), re.I):
+                    block[i] = ""
+        for line in block:
+            compact = " ".join(line.split())
+            spaces += len(line) - len(compact)
+            if not compact:
+                empty += 1
+                gap += 1
+                continue
+            # 版式提取常在相邻两行之间留一空行。避免跨页、表格和标题拼接。
+            if (gap <= 1 and len(prev) >= 24 and re.search(r"[\u3400-\u9fff，、（]$", prev)
+                    and re.match(r"^[\u3400-\u9fff，。；）]", compact)
+                    and not _heading.match(compact) and not prev.endswith(("公司", "公告"))
+                    and not re.match(r"^[\u3400-\u9fff]{1,12}\s*[:：]", compact)
+                    and not re.search(r"\d,\d{3}", compact)
+                    and compact.count(" ") < 5 and prev.count(" ") < 5):
+                result[-1] += compact
+                joins += 1
+            else:
+                result.append(compact)
+            prev = compact
+            gap = 0
     cleaned = "\n".join(result)
     return cleaned, {"raw_chars": len(raw), "clean_chars": len(cleaned),
                      "blank_lines": empty, "spaces_removed": spaces,
@@ -205,6 +216,9 @@ def _catalog(q, mode):
 
 def _download(record):
     try:
+        if not re.fullmatch(r"https://static\.cninfo\.com\.cn/finalpage/\d{4}-\d{2}-\d{2}/\d+\.pdf",
+                            record["url"], re.I):
+            raise SourceError("公告链接无效")
         document = _request(record["url"], pdf=True)
         # 在独立进程中解析，限制大文件的耗时，保留未经清洗的版式文本。
         parsed = subprocess.run([sys.executable, str(PDF_READER)], input=document,
@@ -212,10 +226,11 @@ def _download(record):
         result = json.loads(parsed.stdout)
         raw = result["text"]
         cleaned, stats = clean_text(raw)
-        if len(cleaned) < 20:
+        if len(cleaned) < 20 or garbled(raw) or garbled(cleaned):
             return None
         stats["total_pages"] = result["pages"]
         stats["pages_read"] = result["read"]
+        stats["pdfium_pages"] = result["pdfium_pages"]
         digest = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
         return dict(record, raw=raw, cleaned=cleaned, pages=result["pages"], digest=digest,
                     complete=int(result["read"] == result["pages"]), source=SOURCE,
@@ -247,6 +262,11 @@ def _init(db):
             query TEXT PRIMARY KEY, updated REAL NOT NULL, ids TEXT NOT NULL,
             fetched INTEGER NOT NULL, inserted INTEGER NOT NULL, skipped INTEGER NOT NULL
         );
+        -- Keep links to image-only PDFs out of the corpus and its deduplication index.
+        CREATE TABLE IF NOT EXISTS batch_originals (
+            query TEXT PRIMARY KEY REFERENCES batches(query) ON DELETE CASCADE,
+            links TEXT NOT NULL
+        );
     """)
 
 
@@ -266,7 +286,8 @@ def _collect(db, q, mode):
     # 等网络请求结束后才占用数据库写锁。
     downloads = {key: future.result() for key, future in pending.items()}
     ids = []
-    inserted = skipped = 0
+    originals = []
+    inserted = 0
     with db:
         db.execute("BEGIN IMMEDIATE")
         for record in records:
@@ -275,7 +296,7 @@ def _collect(db, q, mode):
             if not row_id:
                 detail = downloads.get((code, art))
                 if not detail:
-                    skipped += 1
+                    originals.append((len(ids) + len(originals), record))
                     continue
                 cursor = db.execute("""
                     INSERT INTO notices(code,name,art_code,title,published,category,url,pages,
@@ -294,24 +315,61 @@ def _collect(db, q, mode):
                 db.execute("INSERT INTO notice_keys VALUES (?,?,?)", (code, art, row_id))
             if row_id not in ids:
                 ids.append(row_id)
-        if records and not ids:
-            raise SourceError("本批无可用正文")
+        if records and not ids and db.execute(
+                "SELECT 1 FROM batches WHERE query=? AND ids!='[]'", (q,)).fetchone():
+            raise SourceError("本批无可用正文，保留此前已提取的缓存")
+        # Replacing the batch also removes its previous links via ON DELETE CASCADE.
         db.execute("INSERT OR REPLACE INTO batches VALUES (?,?,?,?,?,?)",
-                   (q, time.time(), json.dumps(ids), len(records), inserted, skipped))
+                   (q, time.time(), json.dumps(ids), len(records), inserted, len(originals)))
+        if originals:
+            db.execute("INSERT INTO batch_originals VALUES (?,?)", (q, json.dumps(originals)))
+
+
+def _unreadable(item):
+    return garbled(item["raw"]) or garbled(item["cleaned"])
+
+
+def _batch_rows(db, batch):
+    """Repair legacy bad extractions even on a cache hit, retaining all batch references."""
+    def read(row_id):
+        return dict(db.execute("SELECT * FROM notices WHERE id=?", (row_id,)).fetchone())
+
+    rows = [read(row_id) for row_id in json.loads(batch["ids"])]
+    pending = [(item, _workers.submit(_download, item)) for item in rows if _unreadable(item)]
+    for old, future in pending:
+        replacement = future.result()
+        if replacement and not _unreadable(replacement):
+            # Do not overwrite a newer repair or violate full-text deduplication.
+            with db:
+                db.execute("""
+                    UPDATE OR IGNORE notices SET raw=:raw, cleaned=:cleaned, stats=:stats,
+                        pages=:pages, complete=:complete, digest=:digest, captured_at=:captured_at
+                    WHERE id=:id AND digest=:old_digest
+                """, dict(replacement, id=old["id"], old_digest=old["digest"]))
+            old.update(read(old["id"]))
+        if _unreadable(old):
+            # Keep the original link available without serving corrupt text or a false success.
+            old.update(raw="", cleaned="", stats="{}", text_unavailable=True)
+    return rows
 
 
 def _result(db, q, mode, batch, state):
-    rows = []
-    for row_id in json.loads(batch["ids"]):
-        item = dict(db.execute("SELECT * FROM notices WHERE id=?", (row_id,)).fetchone())
+    rows = _batch_rows(db, batch)
+    originals = db.execute("SELECT links FROM batch_originals WHERE query=?", (q,)).fetchone()
+    if originals:
+        for index, record in json.loads(originals["links"]):
+            rows.insert(index, dict(record, raw="", cleaned="", stats="{}", text_unavailable=True))
+    for item in rows:
         item["stats"] = json.loads(item["stats"])
         item["symbol"] = item["code"] + "." + _exchange(item["code"])
-        rows.append(item)
     warnings = []
     if state == "stale":
         warnings.append("暂时无法获取最新公告，正在展示上次成功采集的记录。")
-    if batch["skipped"]:
-        warnings.append(f"有 {batch['skipped']} 条公告未能取得正文，已跳过，可稍后重新采集。")
+    if batch["skipped"] and not originals:
+        warnings.append(f"有 {batch['skipped']} 条公告未能可靠提取正文，已跳过，可稍后重新采集。")
+    missing = sum(bool(item.get("text_unavailable")) for item in rows)
+    if missing:
+        warnings.append(f"{missing} 份公告暂时无法提取正文，已保留原公告链接。")
     if rows and rows[0]["name"].casefold() == q.casefold():
         mode = "stock"
     return {
@@ -345,7 +403,7 @@ def announcements(query, refresh=False):
                     state = "live"
                 except (SourceError, KeyError, AttributeError, TypeError, ValueError):
                     logging.exception("公告采集失败")
-                    if not batch or batch["ids"] == "[]":
+                    if not batch or (batch["ids"] == "[]" and not batch["skipped"]):
                         return 502, {"detail": "暂时无法取得公告正文，且没有可用的历史记录，请稍后重试。"}
                     state = "stale"
             return 200, _result(db, q, mode, batch, state)

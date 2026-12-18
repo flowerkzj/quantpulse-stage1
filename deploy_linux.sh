@@ -31,6 +31,10 @@ export PYTHONPATH="$ROOT_DIR/.deps${PYTHONPATH:+:$PYTHONPATH}"
 if ! "$PY_BIN" -c 'from pypdf import PdfReader' >/dev/null 2>&1; then
   "$PY_BIN" -m pip install --disable-pip-version-check --only-binary=:all: --target "$ROOT_DIR/.deps" 'pypdf>=6.6,<7'
 fi
+if ! "$PY_BIN" -c 'import pypdfium2' >/dev/null 2>&1; then
+  "$PY_BIN" -m pip install --disable-pip-version-check --only-binary=:all: --target "$ROOT_DIR/.deps" 'pypdfium2>=5.13,<6'
+fi
+"$PY_BIN" -c 'from pypdf import PdfReader; import pypdfium2'
 if [ -f "$PID_FILE" ]; then
   bash "$ROOT_DIR/stop_linux.sh"
   sleep 1
@@ -41,7 +45,7 @@ if [ "${ENGINE:-stdlib}" = "fastapi" ]; then
   ENGINE="FastAPI + Uvicorn"
   nohup "$PY_BIN" -m uvicorn backend.main:app --host 0.0.0.0 --port "$PORT" >"$LOG_FILE" 2>&1 &
 else
-  ENGINE="Python3 Stdlib REST Server + pypdf"
+  ENGINE="Python3 Stdlib REST Server + pypdf + PDFium"
   nohup "$PY_BIN" "$ROOT_DIR/backend/stdlib_server.py" --host 0.0.0.0 --port "$PORT" >"$LOG_FILE" 2>&1 &
 fi
 

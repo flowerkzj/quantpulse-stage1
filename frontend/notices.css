@@ -98,6 +98,7 @@ h3 { font-size: 15px; font-weight: 600; gap: 8px; color: var(--amber); }
 .copy { color: var(--muted); margin-left: auto; padding: 6px; margin-right: -6px; border-radius: 5px; }
 pre { flex: 1; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 17px 21px 28px; font: 14.5px/1.97 "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif; color: var(--body); text-align: start; tab-size: 4; }
 #cleaned { color: var(--ink); }
+#unavailable { border-top: 1px solid var(--line); padding: 24px; color: var(--body); line-height: 1.9; }
 footer { min-height: 54px; flex-shrink: 0; padding: 10px 22px; font-size: 12.5px; gap: clamp(16px, 2.3vw, 44px); color: var(--muted); }
 footer strong { font-size: 13px; gap: 7px; font-weight: 500; color: var(--accent); }
 footer b { font: 600 14px var(--mono); color: var(--ink); margin-left: 4px; }
