@@ -1,4 +1,4 @@
-// Shared by the market and announcement pages. Keep each tab's links independent.
+// All three pages share one stock selection within a tab.
 const stockNav = (() => {
   "use strict";
   const watchKey = "qp.watch.v3";
@@ -34,6 +34,9 @@ const stockNav = (() => {
   function setMarket(code) {
     if (isCode(code)) marketCode = code;
     for (const link of marketLinks) link.href = "./?symbol=" + marketCode;
+    const analysis = document.getElementById("analysis");
+    if (analysis && analysis !== here) analysis.href = "./analysis.html?symbol=" + marketCode;
+    if (analysis === here) document.getElementById("notices").href = "./announcements.html?q=" + marketCode;
   }
   setMarket(!onBoard && isCode(query) ? query : marketCode);
   if (onBoard) {
@@ -47,6 +50,7 @@ const stockNav = (() => {
     setMarket(code);
     history.replaceState(null, "", "?symbol=" + code);
     document.getElementById("notices").href = "./announcements.html?q=" + code;
+    if (!onBoard) here.href = location.href;
     try { localStorage.setItem(lastKey, code); } catch { /* Storage is optional. */ }
   }
 

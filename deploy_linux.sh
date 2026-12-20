@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# QuantPulse 阶段三 · Linux 课程服务器部署脚本
-# 用法: bash deploy_linux.sh [端口号]   （阶段三默认端口 13018）
+# QuantPulse 阶段四 · Linux 课程服务器部署脚本
+# 用法: bash deploy_linux.sh [端口号]   （阶段四默认端口 13019）
 
-PORT="${1:-13018}"
+PORT="${1:-13019}"
 umask 077
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PID_FILE="$ROOT_DIR/quantpulse.pid"

@@ -5,11 +5,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 if __package__:
+    from .analysis import analysis
     from .stdlib_server import FRONTEND_DIR, announcements, quote, suggestions, CATALOG, build_stock_payload
 else:
+    from analysis import analysis
     from stdlib_server import FRONTEND_DIR, announcements, quote, suggestions, CATALOG, build_stock_payload
 
-app = FastAPI(title="QuantPulse Financial Time-Series API", version="3.2.1")
+app = FastAPI(title="QuantPulse Financial Time-Series API", version="4.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 
 
@@ -36,6 +38,11 @@ def get_stock(symbol: str = "", days: str = "250", kind: str = "stock",
 @app.get("/api/stocks")
 def get_stocks(q: str = ""):
     return suggestions(q)
+
+
+@app.get("/api/analysis")
+def get_analysis(symbol: str = "", refresh: str = "0"):
+    return _payload(analysis(symbol, refresh))
 
 
 @app.get("/api/announcements")

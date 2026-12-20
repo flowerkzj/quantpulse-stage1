@@ -30,5 +30,5 @@ if ($LASTEXITCODE -ne 0) {
     & $python -m pip install 'pypdf>=6.6,<7' 'pypdfium2>=5.13,<6'
     if ($LASTEXITCODE -ne 0) { throw 'Could not install PDF dependencies.' }
 }
-Write-Host "QuantPulse Stage 3: http://127.0.0.1:$Port/ (Ctrl+C to stop)"
+Write-Host "QuantPulse Stage 4: http://127.0.0.1:$Port/ (Ctrl+C to stop)"
 & $python (Join-Path $PSScriptRoot 'backend\stdlib_server.py') --host 127.0.0.1 --port $Port

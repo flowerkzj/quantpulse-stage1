@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>综合研判 · QuantPulse</title>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./palette.css">
+  <link rel="stylesheet" href="./analysis.css">
+  <script defer src="./navigation.js"></script>
+  <script defer src="./vendor/echarts.min.js"></script>
+  <script defer src="./analysis.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.9 14.6A9.3 9.3 0 0 1 9.4 3.1a9.3 9.3 0 1 0 11.5 11.5Z"/></symbol>
+  <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="renew" viewBox="0 0 24 24"><path d="M3 4v6h6M21 20v-6h-6M4 10a8 8 0 0 1 15-3M20 14a8 8 0 0 1-15 3"/></symbol>
+  <symbol id="export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+</svg>
+<header class="mast"><div class="head">
+  <a class="brand" data-market href="./" aria-label="QuantPulse 首页">
+    <svg viewBox="0 0 36 34" aria-hidden="true" class="pulse-mark"><path fill="currentColor" stroke="none" d="M1 23 13 3h7L8 23zm8 7L25 3h7L16 30zm12 0 10-17 4 6.4L28 30z"/></svg><span>QuantPulse</span>
+  </a>
+  <nav><a data-market href="./">行情看板</a><a id="notices" href="./announcements.html">公司公告</a><a id="analysis" href="./analysis.html" aria-current="page">综合研判</a></nav>
+  <form id="lookup" role="search"><svg><use href="#find"/></svg>
+    <input type="search" id="query" aria-label="股票代码或简称" placeholder="输入股票代码或简称" autocomplete="off" maxlength="32" required>
+    <button type="submit">分析</button>
+  </form>
+  <button id="theme" aria-label="切换浅色模式"><svg><use href="#i-sun"/></svg></button>
+</div></header>
+<main>
+  <div id="status" role="status"><span>正在对齐公告与日线…</span> <button id="retry" hidden>重试</button></div>
+  <div id="result" hidden>
+    <div class="top">
+      <div class="identity"><h1 id="company"></h1><span id="symbol"></span><span id="asof"></span></div>
+      <div class="actions">
+        <button id="refresh" title="重新请求行情和公告目录"><svg><use href="#renew"/></svg>更新数据</button>
+        <button id="json">导出 JSON</button>
+        <button id="download" class="primary" title="下载含全部公告证据的 Markdown 报告"><svg><use href="#export"/></svg>下载报告</button>
+      </div>
+    </div>
+    <p id="warning" role="alert" hidden></p>
+    <section class="overview">
+      <div class="scoreboard">
+        <h2>综合均分 <small>−100 至 +100</small></h2>
+        <div><strong id="score"></strong><span id="level"></span></div>
+        <div class="scale"><i></i></div>
+      </div>
+      <div class="story"><p id="lead"></p><p id="explanation"></p></div>
+      <div class="totals"><p>公告文本 <b id="textMean"></b></p><p>同期盘面 <b id="marketMean"></b></p><p>可读公告 <b id="readable"></b></p></div>
+    </section>
+    <div class="workspace">
+      <section class="plot panel">
+        <div class="heading"><h2>公告与走势</h2><span id="span"></span>
+          <div class="tabs"><button id="relative" aria-pressed="true">区间涨跌</button><button id="price" aria-pressed="false">收盘价</button></div>
+        </div>
+        <div id="legend"><span id="stockName"></span><span id="refName"></span><span class="eventLegend">字母标记为观察日</span></div>
+        <div id="timeline" role="img" aria-label="个股与基准走势，观察日可通过下方按钮选择"></div>
+        <div id="steps" aria-label="选择观察日"></div>
+      </section>
+      <section class="detail panel" aria-label="观察日详情">
+        <div class="heading"><h2>事件解读</h2><span id="relation"></span><span id="eventDay"></span></div>
+        <div id="detail" aria-live="polite">
+          <div id="choices"></div><p id="reason"></p>
+          <div id="evidence"></div>
+          <div class="formula" id="formula"></div>
+          <p id="dayNote"></p>
+        </div>
+      </section>
+    </div>
+    <section class="panel ledger">
+      <div class="heading"><h2>逐日对照</h2><span id="sample"></span><span class="tip">选择一行查看对应公告</span></div>
+      <div class="tableWrap">
+        <table><thead><tr><th>观察日 T</th><th>披露日期</th><th>公告事件</th><th>文本 S</th><th>盘面 M</th><th>综合 F</th><th>当日涨跌</th><th>量比</th><th>三日涨跌</th><th>相对基准</th></tr></thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+      <div class="hint" id="basis"></div>
+    </section>
+    <section id="pending" hidden><h2>暂未纳入</h2><div></div></section>
+    <details class="panel"><summary>评分方法与数据来源</summary><div id="methods"></div></details>
+    <footer id="limits"></footer>
+  </div>
+</main>
+</body>
+</html>

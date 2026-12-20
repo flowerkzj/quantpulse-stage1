@@ -15,13 +15,13 @@ function openPage(path, storage = new Map()) {
       addEventListener(type, handler) { this[type] = handler; }
     };
   }
-  const logo = anchor(true), market = anchor(true), notices = anchor(false);
+  const logo = anchor(true), market = anchor(true), notices = anchor(false), analysis = anchor(false);
   const context = {
     URLSearchParams, location: url, window: { scrollTo() {} },
     document: {
       querySelectorAll: () => [logo, market],
-      querySelector: () => board ? market : notices,
-      getElementById: () => notices
+      querySelector: () => board ? market : url.pathname === "/analysis.html" ? analysis : notices,
+      getElementById: id => ({notices, analysis})[id]
     },
     history: { replaceState(_, __, search) { url.search = search; } },
     localStorage: {
@@ -30,8 +30,22 @@ function openPage(path, storage = new Map()) {
     }
   };
   const nav = runInNewContext(script + "\nstockNav", context);
-  return { nav, logo, market, notices, url };
+  return { nav, logo, market, notices, analysis, url };
 }
+
+test("analysis carries a stock between all three pages", () => {
+  const board = openPage("/");
+  board.nav.showQuote("002594");
+  assert.equal(board.analysis.href,"./analysis.html?symbol=002594");
+  const page = openPage("/analysis.html?symbol=002594");
+  assert.equal(page.notices.href, "./announcements.html?q=002594");
+  page.nav.showQuote("600036");
+  assert.equal(page.market.href,"./?symbol=600036");
+  assert.equal(page.notices.href,"./announcements.html?q=600036");
+  const list = openPage("/announcements.html?q=002594");
+  list.nav.showAnnouncements({mode:"stock", query:"宁德时代", items:[{code:"300750"}]});
+  assert.equal(list.analysis.href,"./analysis.html?symbol=300750");
+});
 
 test("logo and active tab stay on the same chart, modified clicks keep working", () => {
   const { nav, logo, market, notices } = openPage("/");

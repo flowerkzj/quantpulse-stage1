@@ -69,3 +69,8 @@
   .mast nav {font-size:12px;gap:10px}
   .mast .head {column-gap:6px}
 }
+@media (max-width:455px) {
+  .mast .brand span {display:none}
+  .mast .brand .pulse-mark {width:29px}
+  .mast nav {margin-inline:auto}
+}

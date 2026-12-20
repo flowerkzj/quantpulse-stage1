@@ -2,7 +2,7 @@
 """
 QuantPulse Python 3 Full-Stack Runner (Linux / Windows, requires pypdf)
 当课程服务器环境未安装 FastAPI / Uvicorn 时自动启用，接口契约与 backend/main.py 完全一致。
-用法: python3 backend/stdlib_server.py --host 127.0.0.1 --port 13018
+用法: python3 backend/stdlib_server.py --host 127.0.0.1 --port 13019
 """
 
 import argparse
@@ -17,9 +17,11 @@ import re
 from urllib.parse import parse_qs, urlparse
 
 if __package__:
+    from .analysis import analysis
     from .notices import announcements
     from .quotes import quote, suggestions
 else:
+    from analysis import analysis
     from notices import announcements
     from quotes import quote, suggestions
 
@@ -228,9 +230,12 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
                 "status": "ok",
                 "service": "QuantPulse Financial Time-Series API",
                 "runtime": "Python 3 REST Server",
-                "version": "3.2.1",
+                "version": "4.0.0",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             })
+
+        if path == "/api/analysis":
+            return self._send_json(*analysis(qs.get("symbol", [""])[0], qs.get("refresh", ["0"])[0]))
 
         if path == "/api/announcements":
             code, payload = announcements(qs.get("q", [""])[0], qs.get("refresh", ["0"])[0] == "1")
@@ -285,7 +290,7 @@ class QuantPulseHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description="QuantPulse Python 3 Full-Stack Server")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=13018)
+    parser.add_argument("--port", type=int, default=13019)
     args = parser.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), QuantPulseHandler)
     print(f"QuantPulse server listening on http://{args.host}:{args.port}/", flush=True)
